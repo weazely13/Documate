@@ -144,14 +144,14 @@
             </div>
 
             <select wire:model.live="filterProgram" aria-label="Filter by program" class="w-full sm:w-auto sm:max-w-[200px] {{ $fieldClass }}">
-                <option value="">All programs</option>
+                <option value="">All</option>
                 @foreach ($this->programOptions as $program)
                     <option value="{{ $program }}">{{ $program }}</option>
                 @endforeach
             </select>
 
             <select wire:model.live="filterPurpose" aria-label="Filter by purpose" class="w-full sm:w-auto sm:max-w-[200px] {{ $fieldClass }}">
-                <option value="">All purposes</option>
+                <option value="">All</option>
                 @foreach ($this->purposeOptions as $purpose)
                     <option value="{{ $purpose }}">{{ $purpose }}</option>
                 @endforeach

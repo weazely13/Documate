@@ -87,14 +87,14 @@ class TransactionRecords extends Component
     protected array $mainTabs = ['transactions', 'logbooks'];
 
     public const RESULTS = [
-        'all' => 'All transactions',
+        'all' => 'All',
         'open' => 'In progress',
         'completed' => 'Completed',
         'closed' => 'Rejected or voided',
     ];
 
     public const PERIODS = [
-        'all' => 'All time',
+        'all' => 'All',
         '7d' => 'Last 7 days',
         '30d' => 'Last 30 days',
         'year' => 'This year',

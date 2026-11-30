@@ -126,7 +126,7 @@
                 <div class="relative">
                     <i class="bx bx-collection pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
                     <select id="layer-group" class="{{ $input }} pl-8" :value="layerGroup" @change="pickGroup($event.target.value)" title="Show and select one group">
-                        <option value="">All fields</option>
+                        <option value="">All</option>
                         <template x-for="g in groups" :key="g">
                             <option :value="g" :selected="layerGroup === g" x-text="g + ' (' + groupCount(g) + ')'"></option>
                         </template>

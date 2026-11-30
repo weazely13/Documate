@@ -18,16 +18,16 @@
 
     {{-- Summary cards, which are also the filters: pick one to list that feedback, pick it again for the whole inbox --}}
     @php
-        // [key, icon, hint]
+        // [key, icon]. Only the ratings card has a line under its label.
         $tiles = [
-            ['replied', 'bx-reply', 'the office replied to'],
-            ['all', 'bx-message-square-dots', 'all feedback received'],
-            ['unread', 'bx-envelope', 'not opened by the office yet'],
-            ['rated', 'bxs-star', null],
+            ['replied', 'bx-reply'],
+            ['all', 'bx-message-square-dots'],
+            ['unread', 'bx-envelope'],
+            ['rated', 'bxs-star'],
         ];
     @endphp
     <nav class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Show feedback">
-        @foreach ($tiles as [$key, $icon, $hint])
+        @foreach ($tiles as [$key, $icon])
             @php $on = $tab === $key; $n = (int) $counts[$key]; @endphp
             <button type="button" wire:click="setTab('{{ $key }}')" wire:key="fcard-{{ $key }}" aria-pressed="{{ $on ? 'true' : 'false' }}"
                     class="{{ \App\Support\SummaryCard::BOX }} {{ \App\Support\SummaryCard::tone($on) }} {{ $focus }}">
@@ -44,7 +44,9 @@
                     <span class="text-2xl font-semibold leading-none tabular-nums">{{ number_format($n) }}</span>
                 @endif
                 <span class="mt-2 block text-sm font-semibold leading-tight sm:text-[15px]">{{ $tabs[$key] }}</span>
-                <span class="mt-0.5 hidden truncate text-xs text-slate-600 sm:block">{{ $hint ?? number_format($n) . ' ' . Str::plural('rating', $n) . ' given' }}</span>
+                @if ($key === 'rated')
+                    <span class="mt-0.5 hidden truncate text-xs text-slate-600 sm:block">{{ number_format($n) . ' ' . Str::plural('rating', $n) . ' given' }}</span>
+                @endif
             </button>
         @endforeach
     </nav>

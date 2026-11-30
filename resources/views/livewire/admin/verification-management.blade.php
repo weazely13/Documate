@@ -88,7 +88,7 @@
                 <label class="col-span-2 block">
                     <span class="mb-1 block text-xs font-medium text-slate-600">Verification</span>
                     <select wire:model.live="verificationStatusFilter" class="{{ $fsel }}">
-                        <option value="">Any verification</option>
+                        <option value="">All</option>
                         @foreach($statuses as $status)
                             <option value="{{ $status }}">{{ ucfirst($status) }}</option>
                         @endforeach
@@ -98,7 +98,7 @@
                 <label class="col-span-2 block">
                     <span class="mb-1 block text-xs font-medium text-slate-600">Account</span>
                     <select wire:model.live="accountStatusFilter" class="{{ $fsel }}">
-                        <option value="">Any account</option>
+                        <option value="">All</option>
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
                     </select>

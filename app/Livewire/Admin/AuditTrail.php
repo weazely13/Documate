@@ -26,7 +26,7 @@ class AuditTrail extends Component
     private const EXPORT_LIMIT = 20000;
 
     public const PERIODS = [
-        '' => 'All time',
+        '' => 'All',
         'today' => 'Today',
         '7d' => 'Last 7 days',
         '30d' => 'Last 30 days',

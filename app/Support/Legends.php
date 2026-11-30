@@ -43,10 +43,10 @@ final class Legends
     public static function clearance(): array
     {
         return collect([
-            StatusStyle::NOT_TAGGED => 'No status has been tagged for this semester yet.',
-            'Pending' => 'The organization is still verifying the student\'s records.',
             'Cleared' => 'All requirements are fulfilled.',
+            'Pending' => 'The organization is still verifying the student\'s records.',
             'Uncleared' => 'Requirements are incomplete. The remarks say what is due.',
+            StatusStyle::NOT_TAGGED => 'No status has been tagged for this semester yet.',
         ])->map(function (string $meaning, string $status) {
             $style = StatusStyle::clearance($status);
 

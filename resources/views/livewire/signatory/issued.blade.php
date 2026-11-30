@@ -17,7 +17,7 @@
         default => DocumentRegistry::find($folder)?->name() ?? $folder,
     };
     $folderList = ['' => $stats['total'], 'drafts' => $drafts->count()] + $folders->sortKeys()->all();
-    $folderLabel = fn ($key) => match ($key) { '' => 'All documents', 'drafts' => 'Drafts', default => DocumentRegistry::find($key)?->name() ?? $key };
+    $folderLabel = fn ($key) => match ($key) { '' => 'All', 'drafts' => 'Drafts', default => DocumentRegistry::find($key)?->name() ?? $key };
 @endphp
 
 {{-- Issued documents: a file cabinet. Folders (one per document type) on the left as a quiet text menu,
@@ -108,7 +108,7 @@
                         @if ($status)<span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#2A57B4] ring-2 ring-white" aria-hidden="true"></span>@endif
                         <span class="sr-only">Status</span>
                         <select wire:model.live="status" class="{{ $control }} absolute inset-0 h-full w-full cursor-pointer opacity-0">
-                            <option value="">Any status</option>
+                            <option value="">All</option>
                             @foreach ($statuses as $key => $name) <option value="{{ $key }}">{{ $name }}</option> @endforeach
                         </select>
                     </label>
@@ -143,7 +143,7 @@
             <div class="hidden items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 sm:flex">
                 <label class="flex items-center gap-2 text-xs text-slate-500">Status
                     <select wire:model.live="status" class="{{ $control }} w-40 pl-3 pr-8">
-                        <option value="">Any status</option>
+                        <option value="">All</option>
                         @foreach ($statuses as $key => $name) <option value="{{ $key }}">{{ $name }}</option> @endforeach
                     </select>
                 </label>

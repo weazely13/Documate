@@ -131,7 +131,7 @@
             <div class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
                 <input type="date" wire:model.live="filterDate" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                 <select wire:model.live="filterStatus" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                    <option value="">All statuses</option>
+                    <option value="">All</option>
                     @foreach(['pending','approved','rejected','attended','missed','retracted'] as $s)
                         <option value="{{ $s }}">{{ ucfirst($s) }}</option>
                     @endforeach

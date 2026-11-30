@@ -43,7 +43,7 @@
                     <label class="block min-w-0">
                         <span class="mb-1 block text-xs font-medium text-slate-600">Role</span>
                         <select wire:model.live="roleFilter" class="{{ $fsel }}">
-                            <option value="">All roles</option>
+                            <option value="">All</option>
                             @foreach ($roles as $role)
                                 <option value="{{ $role->id }}">{{ ucfirst($role->role_name) }}</option>
                             @endforeach
@@ -52,7 +52,7 @@
                     <label class="block min-w-0">
                         <span class="mb-1 block text-xs font-medium text-slate-600">Status</span>
                         <select wire:model.live="statusFilter" class="{{ $fsel }}">
-                            <option value="">Any status</option>
+                            <option value="">All</option>
                             <option value="1">Active</option>
                             <option value="0">Inactive</option>
                         </select>
@@ -60,7 +60,7 @@
                     <label class="col-span-2 block">
                         <span class="mb-1 block text-xs font-medium text-slate-600">Year level</span>
                         <select wire:model.live="yearFilter" class="{{ $fsel }}">
-                            <option value="">Any year</option>
+                            <option value="">All</option>
                             <option value="1">1st year</option>
                             <option value="2">2nd year</option>
                             <option value="3">3rd year</option>

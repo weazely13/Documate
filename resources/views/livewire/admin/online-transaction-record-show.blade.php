@@ -7,7 +7,7 @@
     $dt = 'text-sm text-slate-500';
     $dd = 'min-w-0 break-words text-sm text-slate-900';
     $previewSrc = route('admin.workflow.preview', $ws->workspace_id);
-    $tabs = ['details' => 'Details', 'answers' => 'Answers'] + ($approvals->isNotEmpty() ? ['signatures' => 'Signatures'] : []) + ['history' => 'History'];
+    $tabs = ['details' => 'Details', 'answers' => 'Inputs'] + ($approvals->isNotEmpty() ? ['signatures' => 'Signatures'] : []) + ['history' => 'History'];
 @endphp
 
 <div class="mx-auto max-w-7xl pb-16" x-data="{ tab: 'details' }">

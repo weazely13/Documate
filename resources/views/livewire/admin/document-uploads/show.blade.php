@@ -7,7 +7,7 @@
         'Needs Upload' => ['Needs upload', 'bg-amber-500 text-white'],
         default => ['Awaiting visit', 'bg-slate-500 text-white'],
     };
-    // Where the paper form is: 0 visit, 1 upload, 2 AI check, 3 verified
+    // Where the paper form is: 0 visit, 1 upload, 2 AI Findings, 3 verified
     $stage = match ($docStatus) {
         'Verified' => 4,
         'Reviewing' => 2,
@@ -48,7 +48,7 @@
         {{-- Left: the check, step by step --}}
         <div class="min-w-0 space-y-5">
             <ol class="grid grid-cols-4 gap-2" aria-label="Progress">
-                @foreach (['Visited the office', 'Signed copy uploaded', 'AI check', 'Verified'] as $i => $stepLabel)
+                @foreach (['Visited the office', 'Signed copy uploaded', 'AI Findings', 'Verified'] as $i => $stepLabel)
                     @php
                         $done = $i < $stage;
                         $now = $i === $stage && $stage < 4;
@@ -297,8 +297,7 @@
         <div class="min-w-0 lg:sticky lg:top-4 lg:self-start">
             <div class="mb-2 flex items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-sm font-semibold text-slate-900">The form as the student filled it out</h2>
-                    <p class="text-xs text-slate-500">The uploaded photo is checked against this page.</p>
+                    <h2 class="text-sm font-semibold text-slate-900">Form Preview</h2>
                 </div>
             </div>
             {{-- Document preview --}}

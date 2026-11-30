@@ -2007,9 +2007,9 @@ class Reports extends Component
 
         // pick list: [value, label, big number, small number, selected]
         $listAll = match ($this->tab) {
-            'organizations' => [null, 'All organizations', $orgSummary->sum('availed'), $orgSummary->sum('members'), $this->org === null],
-            'clearance' => ['', 'All organizations', $cleared, $studentTotal, $this->clearanceOrg === ''],
-            default => [null, 'All forms', $formTotals['requests'], $formTotals['students'], $this->form === null],
+            'organizations' => [null, 'All', $orgSummary->sum('availed'), $orgSummary->sum('members'), $this->org === null],
+            'clearance' => ['', 'All', $cleared, $studentTotal, $this->clearanceOrg === ''],
+            default => [null, 'All', $formTotals['requests'], $formTotals['students'], $this->form === null],
         };
         $listItems = ($this->tab === 'forms'
             ? $formSummary->map(fn ($f) => [$f['key'], $f['label'], $f['requests'], $f['students'], $this->form === $f['key']])

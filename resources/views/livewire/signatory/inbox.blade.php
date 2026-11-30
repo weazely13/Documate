@@ -47,7 +47,7 @@
                 @if ($docType)<span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#2A57B4] ring-2 ring-white" aria-hidden="true"></span>@endif
                 <span class="sr-only">Document type</span>
                 <select wire:model.live="docType" class="{{ $control }} absolute inset-0 h-full w-full cursor-pointer opacity-0">
-                    <option value="">All documents</option>
+                    <option value="">All</option>
                     @foreach ($docTypes as $key => $name)
                         <option value="{{ $key }}">{{ $name }}</option>
                     @endforeach
@@ -80,7 +80,7 @@
         <div class="hidden items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 sm:flex">
             <label class="flex items-center gap-2 text-xs text-slate-500">Document
                 <select wire:model.live="docType" class="{{ $control }} w-56 pl-3 pr-8">
-                    <option value="">All documents</option>
+                    <option value="">All</option>
                     @foreach ($docTypes as $key => $name)
                         <option value="{{ $key }}">{{ $name }}</option>
                     @endforeach

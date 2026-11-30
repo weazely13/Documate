@@ -435,7 +435,6 @@
                                 $days = $l['days'] ?? 0;
                                 $urgency = $days >= 7 ? 'red' : ($days >= 5 ? 'amber' : 'gray');
                                 $ring = ['red' => 'ring-rose-400', 'amber' => 'ring-amber-400', 'gray' => 'ring-slate-200'][$urgency];
-                                $dayText = ['red' => 'text-rose-600', 'amber' => 'text-amber-600', 'gray' => 'text-slate-700'][$urgency];
                                 $people = $l['people'];
                             @endphp
                             <li class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2 transition hover:border-[#2A57B4]/30 hover:bg-slate-50/60 cq-sm:flex-nowrap cq-sm:gap-3 cq-sm:p-3">
@@ -464,12 +463,8 @@
                                     @if ($l['opened'])<p class="hidden text-[11px] text-slate-500 cq-sm:block">Waiting since {{ $l['opened'] }}</p>@endif
                                 </div>
 
-                                {{-- Phones: days and Open on their own line; wider: a column on the right --}}
-                                <div class="flex w-full items-center justify-between gap-2 cq-sm:w-auto cq-sm:shrink-0 cq-sm:flex-col cq-sm:items-end cq-sm:gap-1.5">
-                                    <p class="leading-none cq-sm:text-right">
-                                        <span class="text-base font-bold tabular-nums {{ $dayText }} cq-sm:block cq-sm:text-2xl">{{ $days }}</span>
-                                        <span class="text-[10px] font-medium text-slate-500"><span class="cq-sm:hidden">days</span><span class="hidden cq-sm:inline">{{ $days === 1 ? 'school day' : 'school days' }}</span></span>
-                                    </p>
+                                {{-- Phones: Open on its own line; wider: on the right --}}
+                                <div class="flex w-full items-center justify-end gap-2 cq-sm:w-auto cq-sm:shrink-0">
                                     <a href="{{ $l['url'] }}" wire:navigate class="{{ $solidBtn }} !px-2.5 !py-0.5 cq-sm:!px-3 cq-sm:!py-1">Open<span class="sr-only"> {{ $l['document'] }} for {{ $l['student'] }}</span></a>
                                 </div>
                             </li>

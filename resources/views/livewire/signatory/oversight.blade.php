@@ -42,7 +42,7 @@
                 @if ($type)<span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#2A57B4] ring-2 ring-white sm:hidden" aria-hidden="true"></span>@endif
                 <span class="sr-only">Document type</span>
                 <select wire:model.live="type" class="{{ $pickField }} sm:w-56">
-                    <option value="">All documents</option>
+                    <option value="">All</option>
                     @foreach ($docTypes as $key => $name) <option value="{{ $key }}">{{ $name }}</option> @endforeach
                 </select>
             </label>
@@ -51,7 +51,7 @@
                 @if ($status)<span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#2A57B4] ring-2 ring-white sm:hidden" aria-hidden="true"></span>@endif
                 <span class="sr-only">Status</span>
                 <select wire:model.live="status" class="{{ $pickField }} sm:w-40">
-                    <option value="">Any status</option>
+                    <option value="">All</option>
                     <option value="open">In progress (any)</option>
                     <option value="closed">Rejected or voided</option>
                     @foreach ($statuses as $key => $name) <option value="{{ $key }}">{{ $name }}</option> @endforeach

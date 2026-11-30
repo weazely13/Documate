@@ -49,14 +49,14 @@
                     <label class="block min-w-0">
                         <span class="mb-1 block text-xs font-medium text-slate-600">College</span>
                         <select wire:model.live="filterOrgCollege" class="{{ $fsel }}">
-                            <option value="">All colleges</option>
+                            <option value="">All</option>
                             @foreach ($colleges as $c) <option value="{{ $c->id }}">{{ $c->code }}</option> @endforeach
                         </select>
                     </label>
                     <label class="block min-w-0">
                         <span class="mb-1 block text-xs font-medium text-slate-600">Status</span>
                         <select wire:model.live="filterOrgStatus" class="{{ $fsel }}">
-                            <option value="">Any status</option>
+                            <option value="">All</option>
                             <option value="1">Active</option>
                             <option value="0">Inactive</option>
                         </select>
@@ -64,7 +64,7 @@
                     <label class="col-span-2 block">
                         <span class="mb-1 block text-xs font-medium text-slate-600">Program</span>
                         <select wire:model.live="filterOrgProgram" class="{{ $fsel }}">
-                            <option value="">All programs</option>
+                            <option value="">All</option>
                             @foreach ($filterPrograms as $p) <option value="{{ $p->id }}">{{ Str::limit($p->name, 48) }}</option> @endforeach
                         </select>
                     </label>
@@ -248,7 +248,7 @@
                                     <input type="text" wire:model.live.debounce.300ms="pickerSearch" placeholder="Search programs…" class="w-full {{ $input }}">
                                     <div class="flex gap-1.5">
                                         <select wire:model.live="pickerCollege" class="flex-1 {{ $input }}">
-                                            <option value="">All colleges</option>
+                                            <option value="">All</option>
                                             @foreach ($colleges as $c)
                                                 <option value="{{ $c->id }}">{{ $c->code }}</option>
                                             @endforeach
@@ -324,14 +324,14 @@
                     <label class="block min-w-0">
                         <span class="mb-1 block text-xs font-medium text-slate-600">College</span>
                         <select wire:model.live="filterProgCollege" class="{{ $fsel }}">
-                            <option value="">All colleges</option>
+                            <option value="">All</option>
                             @foreach ($colleges as $c) <option value="{{ $c->id }}">{{ $c->code }}</option> @endforeach
                         </select>
                     </label>
                     <label class="block min-w-0">
                         <span class="mb-1 block text-xs font-medium text-slate-600">Status</span>
                         <select wire:model.live="filterProgStatus" class="{{ $fsel }}">
-                            <option value="">Any status</option>
+                            <option value="">All</option>
                             <option value="1">Active</option>
                             <option value="0">Inactive</option>
                         </select>
@@ -536,21 +536,21 @@
                     <label class="block min-w-0">
                         <span class="mb-1 block text-xs font-medium text-slate-600">College</span>
                         <select wire:model.live="filterOffCollege" class="{{ $fsel }}">
-                            <option value="">All colleges</option>
+                            <option value="">All</option>
                             @foreach ($colleges as $c) <option value="{{ $c->id }}">{{ $c->code }}</option> @endforeach
                         </select>
                     </label>
                     <label class="block min-w-0">
                         <span class="mb-1 block text-xs font-medium text-slate-600">Position</span>
                         <select wire:model.live="filterOffPosition" class="{{ $fsel }}">
-                            <option value="">All positions</option>
+                            <option value="">All</option>
                             @foreach ($positions as $p) <option value="{{ $p->id }}">{{ $p->title }}</option> @endforeach
                         </select>
                     </label>
                     <label class="col-span-2 block">
                         <span class="mb-1 block text-xs font-medium text-slate-600">Organization</span>
                         <select wire:model.live="filterOffOrg" class="{{ $fsel }}">
-                            <option value="">All organizations</option>
+                            <option value="">All</option>
                             @foreach ($filterOrgs as $o) <option value="{{ $o->id }}">{{ Str::limit($o->name, 48) }}</option> @endforeach
                         </select>
                     </label>
@@ -737,15 +737,7 @@
                         ->values();
                 @endphp
                 <div x-show="tab === 'coverage'" x-cloak class="space-y-4">
-                    @if ($rolesWithoutHolder->isNotEmpty())
-                        <div class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900" role="status">
-                            <i class="bx bx-error mt-0.5 text-base" aria-hidden="true"></i>
-                            <span>
-                                <strong>{{ $rolesWithoutHolder->count() }} {{ Str::plural('role', $rolesWithoutHolder->count()) }} without a signatory.</strong>
-                                Documents requiring these roles cannot be sent for signing.
-                            </span>
-                        </div>
-                    @elseif ($activeRoles->isNotEmpty())
+                    @if ($rolesWithoutHolder->isEmpty() && $activeRoles->isNotEmpty())
                         <div class="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900" role="status">
                             <i class="bx bx-check-circle mt-0.5 text-base" aria-hidden="true"></i>
                             <span><strong>Every role has a signatory.</strong> Documents can be sent for signing.</span>
@@ -756,9 +748,6 @@
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                         <span class="font-semibold text-slate-900">Role coverage</span>
                         <span class="text-slate-500">{{ $coveredCount }} of {{ $activeRoles->count() }} {{ Str::plural('role', $activeRoles->count()) }} have an assigned signatory</span>
-                        @if ($rolesWithoutHolder->isNotEmpty())
-                            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700">{{ $rolesWithoutHolder->count() }} {{ Str::plural('role', $rolesWithoutHolder->count()) }} need a signatory</span>
-                        @endif
                     </div>
 
                     <div class="{{ $card }} overflow-hidden">
@@ -851,14 +840,14 @@
                             <label class="col-span-2 block">
                                 <span class="mb-1 block text-xs font-medium text-slate-600">Role</span>
                                 <select wire:model.live="filterSigRole" class="{{ $fsel }}">
-                                    <option value="">All roles</option>
+                                    <option value="">All</option>
                                     @foreach ($signatoryRoles as $r) <option value="{{ $r->id }}">{{ $r->label }}</option> @endforeach
                                 </select>
                             </label>
                             <label class="col-span-2 block">
                                 <span class="mb-1 block text-xs font-medium text-slate-600">Status</span>
                                 <select wire:model.live="filterSigStatus" class="{{ $fsel }}">
-                                    <option value="">Any status</option>
+                                    <option value="">All</option>
                                     <option value="current">Can sign now</option>
                                     <option value="upcoming">Starts later</option>
                                     <option value="expired">Expired</option>

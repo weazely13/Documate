@@ -94,7 +94,7 @@
                             <label class="col-span-2 block">
                                 <span class="mb-1 block text-xs font-medium text-slate-600">Document type</span>
                                 <select wire:model.live="folder" class="{{ $fsel }}">
-                                    <option value="">Every type</option>
+                                    <option value="">All</option>
                                     @foreach ($folders as $f)
                                         <option value="{{ $f['type'] }}">{{ Str::limit($f['type'], 48) }} ({{ $f['count'] }})</option>
                                     @endforeach

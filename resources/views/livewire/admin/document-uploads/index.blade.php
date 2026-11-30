@@ -39,17 +39,17 @@
                 </select>
             </label>
             <label class="block min-w-0">
-                <span class="mb-1 block text-xs font-medium text-slate-600">Visit date from</span>
+                <span class="mb-1 block text-xs font-medium text-slate-600">Date from</span>
                 <input type="date" wire:model.live="dateFrom" @if ($dateTo) max="{{ $dateTo }}" @endif class="{{ $fsel }}">
             </label>
             <label class="block min-w-0">
-                <span class="mb-1 block text-xs font-medium text-slate-600">Visit date to</span>
+                <span class="mb-1 block text-xs font-medium text-slate-600">Date to</span>
                 <input type="date" wire:model.live="dateTo" @if ($dateFrom) min="{{ $dateFrom }}" @endif class="{{ $fsel }}">
             </label>
         </x-admin.filters-popup>
 
         <div class="flex shrink-0 rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="tablist" aria-label="File uploads by">
-            @foreach (['folder' => ['bxs-folder', 'By form', 'Forms'], 'student' => ['bxs-user-account', 'By student', 'Students'], 'all' => ['bxs-file', 'All uploads', 'All']] as $b => [$icon, $label, $short])
+            @foreach (['folder' => ['bxs-folder', 'Forms', 'Forms'], 'student' => ['bxs-user-account', 'Students', 'Students'], 'all' => ['bxs-file', 'All Uploads', 'All']] as $b => [$icon, $label, $short])
                 <button type="button" role="tab" wire:click="setBy('{{ $b }}')" aria-selected="{{ $by === $b ? 'true' : 'false' }}" title="{{ $label }}"
                         class="inline-flex h-7 items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-medium transition sm:px-3 [@media(pointer:coarse)]:h-9 {{ $focus }} {{ $by === $b ? 'bg-[#2A57B4] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                     <i class="bx {{ $icon }} text-base" aria-hidden="true"></i><span class="hidden lg:inline">{{ $label }}</span><span class="sr-only lg:hidden">{{ $label }}</span>
@@ -129,7 +129,7 @@
                 <x-dm.avatar :user="$openStudent['user']" :name="$openStudent['student_name']" class="h-10 w-10 text-sm" />
             @endif
             <h2 class="min-w-0 text-lg font-semibold text-slate-900">
-                {{ match ($level) { 'folder' => $folder, 'student' => $openStudent['student_name'], default => 'All uploads' } }}
+                {{ match ($level) { 'folder' => $folder, 'student' => $openStudent['student_name'], default => 'All Uploads' } }}
                 <span class="ml-1 text-sm font-normal tabular-nums text-slate-500">{{ $list->count() }} {{ Str::plural('form', $list->count()) }}</span>
             </h2>
         </div>
