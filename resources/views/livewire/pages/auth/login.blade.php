@@ -29,7 +29,7 @@ new #[Layout('layouts.guest')] class extends Component
 
         $user = Auth::user();
 
-        // ✅ FIXED: match your seeded values
+        // FIXED: match your seeded values
         if ($user->role->role_name === 'Admin') {
             $this->redirect('/admin/dashboard', navigate: true);
             return;

@@ -43,7 +43,7 @@ return new class extends Migration
             // Profile
             $table->string('profile_picture')->nullable();
 
-            // 🔥 Improved Account Control
+            // Improved Account Control
             $table->enum('account_status', [
                 'pending_verification',
                 'active',

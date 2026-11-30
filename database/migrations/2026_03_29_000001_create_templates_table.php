@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('name');
             $table->unsignedBigInteger('current_version_id')->nullable();
 
-            $table->enum('status', ['active', 'inactive'])->default('active'); // ✅ added
+            $table->enum('status', ['active', 'inactive'])->default('active'); // added
 
             $table->timestamps();
 
@@ -25,7 +25,7 @@ return new class extends Migration
                 ->constrained('users')
                 ->cascadeOnDelete();
 
-            // ⚠️ do NOT add FK for current_version_id yet (circular issue)
+            // do NOT add FK for current_version_id yet (circular issue)
         });
     }
     /**

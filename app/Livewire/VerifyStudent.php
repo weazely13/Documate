@@ -81,7 +81,7 @@ class VerifyStudent extends Component
             return;
         }
 
-        // 🔥 NORMALIZATION
+        // NORMALIZATION
         $normalize = fn($v) => strtolower(trim(preg_replace('/[^a-z0-9]/i', '', $v)));
 
         $normalizeSemester = function ($value) {
@@ -185,7 +185,7 @@ class VerifyStudent extends Component
             (collect($checks)->filter()->count() / count($checks)) * 100
         );
 
-        // 🔥 STRICT VERIFICATION
+        // STRICT VERIFICATION
         $this->isVerified =
             $checks['Student Number'] &&
             $checks['First Name'] &&
@@ -211,7 +211,7 @@ class VerifyStudent extends Component
             'ocr_data' => $this->ocrResult,
             'verified_at' => $this->isVerified ? now() : null,
         ]);
-        // 🔥 ACTIVATE ACCOUNT
+        // ACTIVATE ACCOUNT
         if ($this->isVerified) {
             $user->update(['account_status' => 'active']);
             $this->dispatch('alert', type: 'success', message: 'Verification successful!');
@@ -238,6 +238,6 @@ class VerifyStudent extends Component
     public function render()
     {
         return view('livewire.verify-student')
-            ->layout('layouts.app', ['title' => 'Verify Student Account']); // ✅ since you're using $slot
+            ->layout('layouts.app', ['title' => 'Verify Student Account']); // since you're using $slot
     }
 }

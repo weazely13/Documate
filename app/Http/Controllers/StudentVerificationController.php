@@ -16,7 +16,7 @@ class StudentVerificationController extends Controller
 
         $path = $request->file('e_slip')->store('e_slips');
 
-        // 🔥 Replace with real OCR later
+        // Replace with real OCR later
         $ocrData = [
             'student_number' => auth()->user()->student_number,
             'name' => auth()->user()->full_name,
