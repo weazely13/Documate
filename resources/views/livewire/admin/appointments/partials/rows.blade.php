@@ -67,7 +67,7 @@
                     <th scope="col" class="{{ $th }}">Session</th>
                 @endif
                 {{-- Under 60rem of table the AI findings sit under the status pill, so Student and Purpose keep room to read --}}
-                <th scope="col" class="hidden [@container(min-width:60rem)]:table-cell {{ $th }}">
+                <th scope="col" class="hidden cq-60:table-cell {{ $th }}">
                     <span class="inline-flex items-center gap-1 whitespace-nowrap">AI Findings
                         <x-admin.legend-tip label="What the AI findings mean" :note="\App\Support\AiFinding::NOTE" :items="$aiLegend" />
                     </span>
@@ -137,7 +137,7 @@
                             @endif
                         @endif
                     </td>
-                    <td class="hidden whitespace-nowrap px-4 py-3 [@container(min-width:60rem)]:table-cell">
+                    <td class="hidden whitespace-nowrap px-4 py-3 cq-60:table-cell">
                         <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 {{ $aPill }}"
                               @if ($aTitle) title="{{ $aTitle }}" @endif>
                             @if ($spin) <i class="bx {{ $spin }} text-sm" aria-hidden="true"></i> @endif{{ $aText }}
@@ -145,7 +145,7 @@
                     </td>
                     <td class="whitespace-nowrap px-4 py-3">
                         <span class="{{ StatusStyle::BADGE }} {{ $sPill }}">{{ $sText }}</span>
-                        <span class="mt-1.5 flex [@container(min-width:60rem)]:hidden">
+                        <span class="mt-1.5 flex cq-60:hidden">
                             <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 {{ $aPill }}"
                                   @if ($aTitle) title="{{ $aTitle }}" @endif>
                                 @if ($spin) <i class="bx {{ $spin }} text-sm" aria-hidden="true"></i> @endif<span class="sr-only">AI findings:</span> {{ $aText }}

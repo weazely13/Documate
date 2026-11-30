@@ -266,12 +266,12 @@ class Dashboard extends Component
         // Colours follow the page-wide code (cyan = on the office's desk, violet = signatories, amber = student,
         // green = ready) and pass the dataviz palette checks; paper forms are the neutral "other" slice.
         $stages = [
-            ['Review', $work['to_review'], '#0891b2', 'For the office to check'],
-            ['Signing', $work['signing'], '#9061f9', 'With the signers'],
-            ['Revision', ReviewQueue::query('action_required')->count(), '#d97706', 'With the student to fix'],
-            ['Issuance', $work['ready'], '#0e9f6e', 'Signed, ready to issue'],
+            ['For Review', $work['to_review'], '#0891b2', 'For the office to check'],
+            ['For Signing', $work['signing'], '#9061f9', 'With the signers'],
+            ['For Revision', ReviewQueue::query('action_required')->count(), '#d97706', 'With the student to fix'],
+            ['For Issuance', $work['ready'], '#0e9f6e', 'Signed, ready to issue'],
             // Paper forms count as open until missed (two weeks without a visit), as in Transaction Records.
-            ['Paper', StudentDocumentWorkspace::query()->whereNull('workflow_status')->where('status', '!=', 'completed')
+            ['Paper-based', StudentDocumentWorkspace::query()->whereNull('workflow_status')->where('status', '!=', 'completed')
                 ->where('created_at', '>=', now()->subDays(14))->count(), '#64748b', 'Printed forms awaiting a visit or upload'],
         ];
 
@@ -314,10 +314,13 @@ class Dashboard extends Component
             ->where('acted_at', '>=', $since)
             ->get(['id', 'signatory_role_id', 'signer_type', 'opened_at', 'acted_at']);
 
-        // Open steps on live transactions (whereHas drops soft-deleted ones), oldest first.
+        // Open steps on live transactions (whereHas drops soft-deleted ones), oldest first. Only transactions in the
+        // For Signing stage (Workflow Review's Signing queue) count, so signatures on staff-issued documents
+        // already counted under For Issuance stay out of both signatory cards.
         $pending = TransactionApproval::query()
             ->where('status', ApprovalStatus::Pending->value)
             ->whereHas('workspace')
+            ->whereIn('workspace_id', ReviewQueue::query('signing')->select('workspace_id'))
             ->with(['role', 'workspace.user', 'workspace.template'])
             ->orderBy('opened_at')
             ->get();

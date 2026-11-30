@@ -374,7 +374,7 @@
                     <a href="{{ route('admin.workflow.index', ['tab' => 'signing']) }}" wire:navigate class="{{ $link }}">Signing <i class='bx bx-right-arrow-alt' aria-hidden="true"></i></a>
                 </div>
                 <div class="mt-1.5 flex flex-wrap gap-1">
-                    <span class="{{ $badge }} !px-2 !text-[10px] cq-sm:!px-2.5 cq-sm:!text-xs {{ $tone['blue'] }}">{{ $sig['pending'] }} waiting</span>
+                    <span class="{{ $badge }} !px-2 !text-[10px] cq-sm:!px-2.5 cq-sm:!text-xs {{ $tone['blue'] }}">{{ $sig['pending'] }} pending</span>
                     @if ($sig['unassigned'])
                         <span class="{{ $badge }} !px-2 !text-[10px] cq-sm:!px-2.5 cq-sm:!text-xs {{ $tone['amber'] }}"><i class="bx bx-user-x" aria-hidden="true"></i>{{ $sig['unassigned'] }} unassigned</span>
                     @endif
@@ -400,7 +400,7 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center justify-between gap-1.5">
                                         <p class="truncate text-xs font-semibold text-slate-900 cq-sm:text-sm">{{ $r['label'] }}</p>
-                                        <span class="shrink-0 {{ $badge }} !px-1.5 !text-[10px] cq-sm:!px-2.5 cq-sm:!text-xs {{ $tone[$waitTone] }}">{{ $r['waiting'] }}<span class="hidden cq-sm:inline">&nbsp;waiting</span></span>
+                                        <span class="shrink-0 {{ $badge }} !px-1.5 !text-[10px] cq-sm:!px-2.5 cq-sm:!text-xs {{ $tone[$waitTone] }}">{{ $r['waiting'] }}<span class="hidden cq-sm:inline">&nbsp;pending</span></span>
                                     </div>
                                     <p class="hidden truncate text-xs cq-sm:block {{ $r['holders'] ? 'text-slate-500' : 'font-medium text-amber-700' }}">
                                         {{ $r['holders'] ? collect($r['holders'])->pluck('name')->take(2)->implode(', ') . (count($r['holders']) > 2 ? ' +' . (count($r['holders']) - 2) : '') : 'Nobody assigned' }}
@@ -423,8 +423,8 @@
                 <div class="{{ $cardHead }}">
                     <h3 class="{{ $cardTitle }}"><i class="bx bx-hourglass hidden cq-sm:inline" aria-hidden="true"></i>Waiting the longest</h3>
                     <div class="flex shrink-0 items-center gap-2">
-                        <span class="{{ $badge }} shrink-0 whitespace-nowrap !px-2 !text-[10px] cq-sm:!px-2.5 cq-sm:!text-xs {{ $tone['amber'] }}">{{ $sig['pending'] }} waiting</span>
-                        <a href="{{ route('admin.workflow.index', ['tab' => 'signing']) }}" wire:navigate class="inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-[#2A57B4] hover:underline" title="See every waiting signature in Workflow Review">Show all<i class="bx bx-chevron-right text-base" aria-hidden="true"></i></a>
+                        <span class="{{ $badge }} shrink-0 whitespace-nowrap !px-2 !text-[10px] cq-sm:!px-2.5 cq-sm:!text-xs {{ $tone['amber'] }}">{{ $sig['pending'] }} pending</span>
+                        <a href="{{ route('admin.workflow.index', ['tab' => 'signing']) }}" wire:navigate class="inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-[#2A57B4] hover:underline" title="See every transaction for signing in Workflow Review">Show all<i class="bx bx-chevron-right text-base" aria-hidden="true"></i></a>
                     </div>
                 </div>
                 <p class="mt-1 hidden text-xs text-slate-500 cq-sm:block"></p>
@@ -476,7 +476,7 @@
                         @endforeach
                     </ul>
                 @else
-                    <p class="mt-3 flex-1 text-xs text-emerald-800">No signatures are pending.</p>
+                    <p class="mt-3 flex-1 text-xs text-emerald-800">No transactions are waiting for signatures.</p>
                 @endif
             </div>
         </div>

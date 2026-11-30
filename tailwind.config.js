@@ -37,12 +37,14 @@ const brand = {
  * Container queries: `cq` marks an element whose width its children respond to, and
  * cq-xs / cq-sm / cq-md / cq-lg / cq-xl apply at that container's width rather than the screen's.
  * Used where the main sidebar's open/collapsed state changes the space a page has.
+ * cq-60 (60rem) is where the appointments table shows its extra column.
  */
 const containerQueries = plugin(({ addUtilities, addVariant }) => {
     addUtilities({ '.cq': { 'container-type': 'inline-size' } });
     addVariant('cq-xs', '@container (min-width: 28rem)');
     addVariant('cq-sm', '@container (min-width: 36rem)');
     addVariant('cq-md', '@container (min-width: 48rem)');
+    addVariant('cq-60', '@container (min-width: 60rem)');
     addVariant('cq-lg', '@container (min-width: 64rem)');
     addVariant('cq-xl', '@container (min-width: 80rem)');
 });
