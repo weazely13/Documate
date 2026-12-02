@@ -272,7 +272,7 @@ class ManageUsers extends Component
             ? "CASE WHEN trim(year_level) <> '' AND trim(year_level) NOT GLOB '*[^0-9]*' THEN CAST(trim(year_level) AS INTEGER) ELSE 999 END ASC"
             : "CASE WHEN year_level REGEXP '^[0-9]+$' THEN CAST(year_level AS UNSIGNED) ELSE 999 END ASC";
 
-        return User::with(['role', 'organization', 'program', 'officerRecord.position', 'signatoryAssignments.role'])
+        return User::with(['role', 'organization', 'program.college', 'officerRecord.position', 'signatoryAssignments.role'])
             ->when($this->showRemoved, fn ($q) => $q->onlyTrashed())
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {

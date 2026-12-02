@@ -421,7 +421,7 @@
             {{-- Signatures waiting the longest: the signer's photo, what they hold up, and how long --}}
             <div class="{{ $card }} flex flex-col">
                 <div class="{{ $cardHead }}">
-                    <h3 class="{{ $cardTitle }}"><i class="bx bx-hourglass hidden cq-sm:inline" aria-hidden="true"></i>Waiting the longest</h3>
+                    <h3 class="{{ $cardTitle }}"><i class="bx bx-hourglass hidden cq-sm:inline" aria-hidden="true"></i>For Signing</h3>
                     <div class="flex shrink-0 items-center gap-2">
                         <span class="{{ $badge }} shrink-0 whitespace-nowrap !px-2 !text-[10px] cq-sm:!px-2.5 cq-sm:!text-xs {{ $tone['amber'] }}">{{ $sig['pending'] }} pending</span>
                         <a href="{{ route('admin.workflow.index', ['tab' => 'signing']) }}" wire:navigate class="inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-[#2A57B4] hover:underline" title="See every transaction for signing in Workflow Review">Show all<i class="bx bx-chevron-right text-base" aria-hidden="true"></i></a>

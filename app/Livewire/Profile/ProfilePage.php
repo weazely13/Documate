@@ -13,6 +13,7 @@ use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use App\Models\College;
+use App\Services\EmailConfirmation;
 use App\Services\Workflow\SignatureStore;
 
 class ProfilePage extends Component
@@ -90,9 +91,77 @@ class ProfilePage extends Component
    public string $signatureData = '';
     public string $signature_password = '';
 
+    /** Email me each time my signature is placed on a document. */
+    public bool $signature_email_alerts = true;
+
     public function mount(): void
     {
         $this->fillFromUser(Auth::user()->loadMissing('role', 'organization', 'program', 'officerRecord'));
+        $this->signature_email_alerts = (bool) (Auth::user()->signature_email_alerts ?? true);
+        $this->emailCodeSent = ! Auth::user()->hasVerifiedEmail() && app(EmailConfirmation::class)->hasPendingCode(Auth::user());
+    }
+
+    /** The 6-digit code typed back to confirm the email address. */
+    public string $email_code = '';
+
+    public bool $emailCodeSent = false;
+
+    public function sendEmailCode(EmailConfirmation $confirmation): void
+    {
+        $this->resetErrorBag('email_code');
+        $user = Auth::user();
+
+        if ($message = $confirmation->send($user)) {
+            $this->addError('email_code', $message);
+
+            return;
+        }
+
+        $this->emailCodeSent = true;
+        $this->email_code = '';
+        session()->flash('profile_saved', 'We sent a 6-digit code to ' . $user->email . '.');
+    }
+
+    public function confirmEmailCode(EmailConfirmation $confirmation): void
+    {
+        $this->validate(['email_code' => ['required', 'digits:6']], [
+            'email_code.required' => 'Enter the 6-digit code from the email.',
+            'email_code.digits' => 'The code is 6 digits.',
+        ]);
+
+        if ($message = $confirmation->confirm(Auth::user(), $this->email_code)) {
+            $this->addError('email_code', $message);
+
+            return;
+        }
+
+        $this->reset('email_code', 'emailCodeSent');
+        Auth::setUser(Auth::user()->fresh(['role', 'organization', 'program', 'officerRecord']));
+        session()->flash('profile_saved', 'Your email address is confirmed.');
+    }
+
+    /** Saved as soon as the switch is flipped. */
+    public function updatedSignatureEmailAlerts($value): void
+    {
+        if ($value && ! Auth::user()->hasVerifiedEmail()) {
+            $this->signature_email_alerts = (bool) Auth::user()->signature_email_alerts;
+            $this->addError('signature_email_alerts', 'Confirm your email address first, so the alerts reach you.');
+
+            return;
+        }
+
+        Auth::user()->forceFill(['signature_email_alerts' => (bool) $value])->save();
+        session()->flash('profile_saved', $value
+            ? 'You will get an email each time you sign a document.'
+            : 'Signing confirmation emails are off.');
+    }
+
+    /** Signers (role holders, signatory and admin accounts) see the signing-email setting. */
+    public function getGivesSignaturesProperty(): bool
+    {
+        $user = Auth::user();
+
+        return $this->isStaffAccount || $user->isSignatory() || $user->isSignatoryAccount();
     }
 
     public function saveSignature(SignatureStore $store): void
@@ -240,8 +309,16 @@ class ProfilePage extends Component
             }
         }
 
+        $emailChanged = strtolower((string) $user->email) !== $validated['email'];
+
         $user->fill($validated);
         $user->save();
+
+        // A new address has not been shown to exist yet: it must be confirmed again.
+        if ($emailChanged) {
+            app(EmailConfirmation::class)->reset($user);
+            $this->reset('email_code', 'emailCodeSent');
+        }
 
         $freshUser = $user->fresh(['role', 'organization', 'program', 'officerRecord']);
         Auth::setUser($freshUser);
@@ -249,7 +326,9 @@ class ProfilePage extends Component
         $this->reset('photo');
         $this->editing = false;
 
-        session()->flash('profile_saved', 'Profile updated successfully.');
+        session()->flash('profile_saved', $emailChanged
+            ? 'Profile updated. Confirm your new email address under Account.'
+            : 'Profile updated successfully.');
     }
 
     public function togglePasswordForm(): void

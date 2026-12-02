@@ -18,7 +18,8 @@
         $keys = $errors->keys();
         $errorTab = match (true) {
             collect($keys)->contains(fn ($k) => in_array($k, ['current_password', 'new_password', 'new_password_confirmation'], true)) => 'password',
-            collect($keys)->contains(fn ($k) => in_array($k, ['signatureData', 'signature_password'], true)) => 'signature',
+            collect($keys)->contains(fn ($k) => in_array($k, ['signatureData', 'signature_password', 'signature_email_alerts'], true)) => 'signature',
+            collect($keys)->contains('email_code') => 'account',
             collect($keys)->diff($academicKeys)->isEmpty() => 'academic',
             default => 'profile',
         };
@@ -455,6 +456,30 @@
                     </button>
                 </div>
                 @error('signature_password') <p class="{{ $err }}"><i class="bx bx-error-circle"></i>{{ $message }}</p> @enderror
+
+                @if ($this->givesSignatures)
+                    {{-- Email confirmation each time this account's signature is placed on a document --}}
+                    <div class="mt-5 border-t border-[#e7e5e1] pt-5">
+                        <label for="signature_email_alerts" class="flex cursor-pointer items-start justify-between gap-4">
+                            <span class="min-w-0">
+                                <span class="block text-sm font-medium text-[#0d253d]">Email confirmation when I sign</span>
+                                <span class="mt-0.5 block text-[13px] text-[#66707f]">Get an email at {{ $user->email }} each time your signature is placed on a document, so you notice right away if it wasn't you.</span>
+                                @unless ($user->hasVerifiedEmail())
+                                    <span class="mt-1.5 inline-flex items-center gap-1 text-[13px] font-medium text-[#b45309]">
+                                        <i class="bx bx-error text-base" aria-hidden="true"></i>Your email isn't confirmed yet, so these emails are paused.
+                                        <button type="button" @click.prevent="go('account'); $nextTick(() => document.getElementById('email-confirmation')?.scrollIntoView({ block: 'center' }))" class="text-[#2a57b4] hover:underline">Confirm it</button>
+                                    </span>
+                                @endunless
+                            </span>
+                            <span class="relative mt-0.5 inline-flex shrink-0">
+                                <input type="checkbox" id="signature_email_alerts" wire:model.live="signature_email_alerts" class="peer sr-only" role="switch" @checked($signature_email_alerts)>
+                                <span class="h-6 w-11 rounded-full bg-[#d4d1cb] transition peer-checked:bg-[#2a57b4] peer-focus-visible:ring-2 peer-focus-visible:ring-[#2a57b4] peer-focus-visible:ring-offset-2"></span>
+                                <span class="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+                            </span>
+                        </label>
+                        @error('signature_email_alerts') <p class="{{ $err }}"><i class="bx bx-error-circle"></i>{{ $message }}</p> @enderror
+                    </div>
+                @endif
             </div>
 
             {{-- ---------- ACCOUNT ---------- --}}
@@ -480,6 +505,54 @@
                     <div class="flex flex-col gap-1 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4">
                         <dt class="text-[13px] text-[#66707f] sm:w-44">Role</dt>
                         <dd class="text-sm font-medium text-[#0d253d]">{{ $role_name }}</dd>
+                    </div>
+                    {{-- Email confirmation: a code sent to the address proves it exists and is theirs --}}
+                    <div id="email-confirmation" class="flex flex-col gap-1 px-4 py-3.5 sm:flex-row sm:items-start sm:gap-4">
+                        <dt class="text-[13px] text-[#66707f] sm:w-44 sm:pt-0.5">Email address</dt>
+                        <dd class="min-w-0 flex-1 text-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="min-w-0 truncate font-medium text-[#0d253d]">{{ $user->email }}</span>
+                                @if ($user->hasVerifiedEmail())
+                                    <span class="inline-flex items-center gap-1.5 font-medium text-[#059669]"><i class="bx bx-badge-check text-base" aria-hidden="true"></i>Confirmed</span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 font-medium text-[#b45309]"><i class="bx bx-error text-base" aria-hidden="true"></i>Not confirmed</span>
+                                @endif
+                            </div>
+
+                            @unless ($user->hasVerifiedEmail())
+                                <p class="mt-1 text-[13px] text-[#66707f]">
+                                    Confirm that this address exists and is yours. We'll email you a 6-digit code.
+                                    @if ($this->givesSignatures) Signing confirmations are only sent to a confirmed address. @endif
+                                </p>
+
+                                @if ($emailCodeSent)
+                                    <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+                                        <div class="sm:w-44">
+                                            <label for="email_code" class="{{ $label }}">6-digit code</label>
+                                            <input type="text" id="email_code" wire:model="email_code" wire:keydown.enter.prevent="confirmEmailCode"
+                                                   inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"
+                                                   class="{{ $input }} tracking-[0.3em] tabular-nums">
+                                        </div>
+                                        <button type="button" wire:click="confirmEmailCode" wire:loading.attr="disabled" wire:target="confirmEmailCode" class="{{ $btnPrimary }}">
+                                            <i wire:loading wire:target="confirmEmailCode" class="bx bx-loader-alt animate-spin" aria-hidden="true"></i>
+                                            Confirm email
+                                        </button>
+                                        <button type="button" wire:click="sendEmailCode" wire:loading.attr="disabled" wire:target="sendEmailCode" class="{{ $btnSecondary }}">
+                                            <i wire:loading wire:target="sendEmailCode" class="bx bx-loader-alt animate-spin" aria-hidden="true"></i>
+                                            Send a new code
+                                        </button>
+                                    </div>
+                                    <p class="mt-1.5 text-xs text-[#66707f]">Check your inbox and spam folder. The code expires in {{ \App\Services\EmailConfirmation::CODE_MINUTES }} minutes.</p>
+                                @else
+                                    <button type="button" wire:click="sendEmailCode" wire:loading.attr="disabled" wire:target="sendEmailCode" class="{{ $btnPrimary }} mt-3">
+                                        <i wire:loading wire:target="sendEmailCode" class="bx bx-loader-alt animate-spin" aria-hidden="true"></i>
+                                        <span wire:loading.remove wire:target="sendEmailCode">Send confirmation code</span>
+                                        <span wire:loading wire:target="sendEmailCode">Sending…</span>
+                                    </button>
+                                @endif
+                                @error('email_code') <p class="{{ $err }}"><i class="bx bx-error-circle"></i>{{ $message }}</p> @enderror
+                            @endunless
+                        </dd>
                     </div>
                     @if ($isStudentSide)
                         <div class="flex flex-col gap-1 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4">

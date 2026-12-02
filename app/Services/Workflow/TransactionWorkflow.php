@@ -670,6 +670,19 @@ class TransactionWorkflow
                 'auth_method' => $authMethod,
             ], $approval->id);
 
+            // Email the signer a receipt of the signature they just gave: only to a confirmed address, unless they turned it off.
+            $approvalId = $approval->id;
+            DB::afterCommit(function () use ($signer, $approvalId) {
+                try {
+                    $fresh = $signer->fresh();
+                    if ($fresh?->email && $fresh->hasVerifiedEmail() && ($fresh->signature_email_alerts ?? true)) {
+                        $fresh->notify(new \App\Notifications\SignatureGivenNotification($approvalId));
+                    }
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+
             return $this->advance($ws, $signer);
         });
     }

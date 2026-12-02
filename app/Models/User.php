@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'profile_picture',
     'account_status',
     'verification_version',
+    'signature_email_alerts',
     ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -66,11 +67,19 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'signature_email_alerts' => 'boolean',
         ];
     }
 
     protected static function booted(): void
     {
+        // Wherever the email is changed, the new address has to be confirmed again.
+        static::updating(function (User $u) {
+            if ($u->isDirty('email') && ! $u->isDirty('email_verified_at') && strtolower((string) $u->email) !== strtolower((string) $u->getOriginal('email'))) {
+                $u->email_verified_at = null;
+            }
+        });
+
         static::deleting(function (User $u) {
             if (! $u->isForceDeleting()) {
                 $u->signatoryAssignments()->update(['is_active' => false]); // a deleted user can't hold a signing role

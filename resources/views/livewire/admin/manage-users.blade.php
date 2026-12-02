@@ -58,7 +58,7 @@
                         </select>
                     </label>
                     <label class="col-span-2 block">
-                        <span class="mb-1 block text-xs font-medium text-slate-600">Year level</span>
+                        <span class="mb-1 block text-xs font-medium text-slate-600">Year level <span class="font-normal text-slate-400">(students)</span></span>
                         <select wire:model.live="yearFilter" class="{{ $fsel }}">
                             <option value="">All</option>
                             <option value="1">1st year</option>
@@ -75,7 +75,7 @@
 
                 <div class="relative min-w-0 flex-1">
                     <i class="bx bx-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-slate-400" aria-hidden="true"></i>
-                    <input type="search" wire:model.live.debounce.300ms="search" placeholder="Search name, email or student number" aria-label="Search accounts"
+                    <input type="search" wire:model.live.debounce.300ms="search" placeholder="Search name, email, ID or organization" aria-label="Search accounts"
                            class="h-9 w-full pl-9 pr-3 [@media(pointer:coarse)]:h-11 {{ $wfField }}">
                 </div>
             </div>
@@ -89,8 +89,8 @@
                             <tr>
                                 <th scope="col" class="w-12 py-2.5 pl-4 pr-1 text-left font-medium text-slate-500">#</th>
                                 <th scope="col" class="px-4 py-2.5 text-left font-medium text-slate-500">Name</th>
-                                <th scope="col" class="hidden px-4 py-2.5 text-left font-medium text-slate-500 cq-lg:table-cell">Student no. and program</th>
-                                <th scope="col" class="hidden px-4 py-2.5 text-left font-medium text-slate-500 cq-xl:table-cell">Organization</th>
+                                <th scope="col" class="hidden px-4 py-2.5 text-left font-medium text-slate-500 cq-lg:table-cell">ID / Position</th>
+                                <th scope="col" class="hidden px-4 py-2.5 text-left font-medium text-slate-500 cq-xl:table-cell">Organization / College</th>
                                 <th scope="col" class="px-4 py-2.5 text-left font-medium text-slate-500">Role</th>
                                 <th scope="col" class="px-4 py-2.5 text-left font-medium text-slate-500">Status</th>
                                 <th scope="col" class="py-2.5 pl-4 pr-4 text-right font-medium text-slate-500"><span class="sr-only">Actions</span></th>
@@ -102,6 +102,17 @@
                                     $fullName = ($user->full_name ?? '') ?: '-';
                                     $roleName = \Illuminate\Support\Str::lower($user->role->role_name ?? 'unknown');
                                     $isAdminRow = $roleName === 'admin';
+                                    // "ID / Position" and "Organization / College" read sensibly for every kind of account
+                                    $signerRole = $user->signatoryAssignments->first(fn ($a) => $a->is_active && $a->role)?->role?->label;
+                                    $programLine = trim(($user->program->name ?? '') . ($user->year_level ? ' · Year ' . $user->year_level : ''), ' ·');
+                                    [$idMain, $idSub] = match (true) {
+                                        $roleName === 'student' => [$user->student_number ?: 'No student no.', $programLine ?: 'No program'],
+                                        $user->isOfficer() => [$user->officerRecord->position->title ?? 'Officer', $user->student_number ? trim($user->student_number . ' · ' . $programLine, ' ·') : $programLine],
+                                        default => [$signerRole ?? ($isAdminRow ? 'Administrator' : ucfirst($roleName)), $user->contact_number ?: ''],
+                                    };
+                                    $college = $user->program->college->name ?? $user->college;
+                                    $affMain = $user->organization->name ?? $college;
+                                    $affSub = $user->organization ? $college : null;
                                 @endphp
                                 <tr wire:key="user-{{ $user->id }}" wire:click="openModal({{ $user->id }})"
                                     class="cursor-pointer transition-colors hover:bg-slate-50 {{ $user->trashed() ? 'text-slate-500' : '' }}">
@@ -117,13 +128,15 @@
                                         </div>
                                     </td>
                                     <td class="hidden px-4 py-3 cq-lg:table-cell">
-                                        <p class="tabular-nums text-slate-700">{{ $user->student_number ?? '–' }}</p>
-                                        <p class="mt-0.5 max-w-[200px] truncate text-xs text-slate-500">{{ $user->program->name ?? 'No program' }}@if ($user->year_level) · Year {{ $user->year_level }}@endif</p>
+                                        <p class="max-w-[200px] truncate tabular-nums text-slate-700" title="{{ $idMain }}">{{ $idMain }}</p>
+                                        @if ($idSub)
+                                            <p class="mt-0.5 max-w-[200px] truncate text-xs text-slate-500" title="{{ $idSub }}">{{ $idSub }}</p>
+                                        @endif
                                     </td>
                                     <td class="hidden px-4 py-3 cq-xl:table-cell">
-                                        <p class="max-w-[180px] truncate text-slate-700">{{ $user->organization->name ?? '–' }}</p>
-                                        @if ($user->isOfficer())
-                                            <p class="mt-0.5 max-w-[180px] truncate text-xs text-slate-500">{{ $user->officerRecord->position->title ?? 'Officer' }}</p>
+                                        <p class="max-w-[180px] truncate text-slate-700" title="{{ $affMain }}">{{ $affMain ?: '–' }}</p>
+                                        @if ($affSub)
+                                            <p class="mt-0.5 max-w-[180px] truncate text-xs text-slate-500" title="{{ $affSub }}">{{ $affSub }}</p>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3">
