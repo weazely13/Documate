@@ -22,8 +22,8 @@ return new class extends Migration
             $table->integer('custom_width')->nullable();
             $table->integer('custom_height')->nullable();
 
-            $table->integer('version_number')->default(1); // ✅ added
-            $table->boolean('is_active')->default(true);   // ✅ optional but useful
+            $table->integer('version_number')->default(1); // added
+            $table->boolean('is_active')->default(true);   // optional but useful
 
             $table->timestamps();
 

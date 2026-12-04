@@ -18,19 +18,20 @@ use App\Models\StudentDocumentWorkspace;
  */
 abstract class WorkflowDocument
 {
-    /** Courtesy titles offered in front of the names of teachers, officials and other personnel. */
-    public const SALUTATIONS = ['Mr.', 'Ms.', 'Mrs.', 'Dr.', 'Prof.', 'Engr.', 'Atty.', 'Rev.'];
+    /** Honorifics suggested in front of the names of teachers, officials and other personnel. */
+    public const SALUTATIONS = \App\Support\Honorifics::HONORIFICS;
 
     /**
-     * A "Title" select for a person's name. Put it right before the name field and give the name
-     * field 'salutation' => '<this key>': the form shows both on one row and the title is printed in front.
+     * An "Honorifics" box for a person's name: pick a suggestion or type one that is not listed.
+     * Put it right before the name field and give the name field 'salutation' => '<this key>':
+     * the form shows both on one row and the honorific is printed in front.
      */
     protected function salutationField(string $nameField, bool $required = true): array
     {
         return [
-            'label' => 'Title', 'type' => 'select', 'required' => $required,
+            'label' => 'Honorifics', 'type' => 'text', 'required' => $required, 'max' => 40,
             'options' => self::SALUTATIONS,
-            'rules' => [\Illuminate\Validation\Rule::in(self::SALUTATIONS)],
+            'rules' => array_slice(\App\Support\Honorifics::rules(), 1),
             'salutation_of' => $nameField,
         ];
     }
@@ -134,7 +135,7 @@ abstract class WorkflowDocument
     {
         return $values;
     }
-    /** Fields the VPSD reviewer fills in before sending for signing (not the student). */
+    /** Fields the VPSD reviewer fills out before sending for signing (not the student). */
     public function reviewerFields(): array
     {
         return [];
@@ -146,7 +147,7 @@ abstract class WorkflowDocument
     }
 
     /**
-     * Fields the person signing a step fills in while they sign (ratings, scores), same format as fields().
+     * Fields the person signing a step fills out while they sign (ratings, scores), same format as fields().
      * Their answers are kept in their sealed approval, because the student's answers lock at the first signature.
      */
     public function signerFields(array $values = []): array
@@ -161,7 +162,7 @@ abstract class WorkflowDocument
     }
 
     /**
-     * Validates what the signer filled in and returns what is stored in their approval.
+     * Validates what the signer filled out and returns what is stored in their approval.
      *
      * @throws \Illuminate\Validation\ValidationException keyed "answers.<field>"
      */
@@ -223,7 +224,7 @@ abstract class WorkflowDocument
         ];
     }
     /**
-     * Account details the system fills in. Shown read-only on the student form,
+     * Account details the system fills out. Shown read-only on the student form,
      * and checked for presence before the student can submit.
      * key in the student snapshot => label.
      */
@@ -270,7 +271,7 @@ abstract class WorkflowDocument
     {
         return false;
     }
-    /** True when the VPSD office fills in and issues this document TO a student (the student never starts it). */
+    /** True when the VPSD office fills out and issues this document TO a student (the student never starts it). */
     public function issuedByOffice(): bool
     {
         return false;
@@ -286,7 +287,7 @@ abstract class WorkflowDocument
     abstract public function formCode(): string;
 
     /**
-     * What the student fills in. name => [label, type (text|textarea|date), required, max?, rules?, placeholder?, help?]
+     * What the student fills out. name => [label, type (text|textarea|date), required, max?, rules?, placeholder?, help?]
      * Student details (name, program, year, section) are NOT listed: they come from the account.
      */
     abstract public function fields(): array;
@@ -385,6 +386,15 @@ abstract class WorkflowDocument
         return $this->issuedByRole() !== null || $this->issuedBySignatory();
     }
 
+    /**
+     * A staff-issued document the VPSD office only receives once every signer has signed: while the chain is open
+     * it sits in Signing, not Issuance. (Other staff-issued documents reach Issuance as soon as they are issued.)
+     */
+    public function signedBeforeOffice(): bool
+    {
+        return false;
+    }
+
     /** May issue a new one now. Retired documents can't be issued, but their issuers still finish older records. */
     public function canBeIssuedBy(User $user): bool
     {
@@ -421,10 +431,31 @@ abstract class WorkflowDocument
     {
         return $answers;
     }
-    /** True when the signer records an inspection (remarks) while signing. */
+    /** True when the signer records an inspection (remarks) while signing. The remarks are then required. */
     public function signerRecordsInspection(): bool
     {
         return false;
+    }
+
+    /**
+     * Where a signer's remarks and date are saved, by the signer's role.
+     * @return array{remarks: string, date: string}
+     */
+    public function inspectionKeys(?string $roleKey): array
+    {
+        return ['remarks' => 'inspection_remarks', 'date' => 'inspection_date'];
+    }
+
+    /** The label of the remarks box the signer fills out. */
+    public function inspectionLabel(?string $roleKey): string
+    {
+        return 'Inspection remarks';
+    }
+
+    /** A placeholder for the remarks box. */
+    public function inspectionPlaceholder(?string $roleKey): string
+    {
+        return 'e.g. Haircut done. Cleared.';
     }
 
 
@@ -441,7 +472,7 @@ abstract class WorkflowDocument
         }
 
         $holder = SignatoryRole::where('key', 'vpsd')->first()?->holdersFor(null, null)->first();
-        $values['vpsd_name'] = $holder ? FormSupport::systemValue($holder, 'formatted_full_name') : null;
+        $values['vpsd_name'] = $holder ? FormSupport::systemValue($holder, 'signing_name') : null;
 
         return $values;
     }
@@ -492,28 +523,35 @@ abstract class WorkflowDocument
         return false;
     }
 
+    /** True when only a student with an officer record may open and file this form at all. */
+    public function restrictedToOfficers(): bool
+    {
+        return $this->requiresOfficer();
+    }
+
     /** Plain-language steps from start to finish, built from this form's own rules. */
     public function guide(array $values = []): array
     {
         $steps = [];
 
-        $fill = 'Your name, program, year and section come from your profile and are shown locked. You only enter the details that are specific to this request.';
+        // Six steps, always in this order: the form page's "How this works" ticks them off by position.
+        $fill = 'Click or tap each blue field and enter the required information. Your name, program, year level, and section are automatically filled in from your profile.';
         if ($this->requiresOfficer()) {
             $fill = 'Confirm that you are an officer of a student organization. ' . $fill;
         }
         if ($this->usesNomineePicker()) {
-            $fill .= ' Search for the nominee and pick them from the list.';
+            $fill .= ' Pick the nominee from the list.';
         }
         if ($this->requiresItemPhoto()) {
-            $fill .= ' Take or upload a clear photo of the item.';
+            $fill .= ' Add a clear photo of the item.';
         }
         if ($this->requiresStudentSignature()) {
             $fill .= ' Your profile e-signature is applied, so add it in your profile first.';
         }
-        $steps[] = ['Fill in the form', $fill];
+        $steps[] = ['Fill Out the Form', $fill];
 
-        $steps[] = ['Submit to the VPSD office', 'You can save a draft first. Submitting sends it to the VPSD office for review. No printing, scanning or handwriting is needed.'];
-        $steps[] = ['VPSD review', 'The VPSD office checks your answers. If something needs fixing you are notified, edit the form and resubmit. A rejection ends the request.'];
+        $steps[] = ['Submit Your Request', 'Save your form as a draft if you want to finish it later. When ready, check the consent box and submit your request. It will be sent directly to the VPSD office.'];
+        $steps[] = ['VPSD Office Review', 'The office will review your submission. If corrections are needed, you will receive a notification. Update the form and submit it again. If your request is rejected, the process ends.'];
 
         try {
             $chain = $this->chain($values);
@@ -522,22 +560,24 @@ abstract class WorkflowDocument
         }
 
         if ($chain === []) {
-            $steps[] = ['Signing', 'No other signatures are needed for this form.'];
+            $steps[] = ['Signatures', 'No other signatures are needed for this form.'];
         } else {
+            // Signers in their order, lettered (a, b, c…) so they don't read as more steps.
             $lines = [];
-            foreach ($chain as $i => $s) {
+            foreach (array_values($chain) as $i => $s) {
+                $letter = chr(ord('a') + min($i, 25)) . '. ';
                 if (($s['type'] ?? 'internal') === 'external') {
-                    $lines[] = ($i + 1) . '. ' . $s['label'] . ': gets an email link and confirms with a one-time code (no account needed)';
+                    $lines[] = $letter . $s['label'] . ': gets an email link (no account needed)';
                 } else {
                     $role = SignatoryRole::where('key', $s['role'] ?? '')->value('label') ?: ($s['label'] ?? '');
-                    $lines[] = ($i + 1) . '. ' . $s['label'] . ': ' . $role;
+                    $lines[] = $letter . $s['label'] . (strcasecmp(trim($s['label'] ?? ''), trim($role)) === 0 ? '' : ': ' . $role);
                 }
             }
-            $steps[] = ['Signatures, in order', "Each signer is notified in turn. You can follow progress on this page.\n" . implode("\n", $lines)];
+            $steps[] = ['Required Signatures', "Your document will be sent to the authorized signatories in the following order. Each signatory will be notified when it is their turn to sign.\n" . implode("\n", $lines)];
         }
 
-        $steps[] = ['Final verification', 'Once every signature is in, the VPSD office does the final check and marks the transaction Completed.'];
-        $steps[] = ['Transaction form', 'Once the VPSD office completes and issues the transaction form to you, the official PDF becomes available on this page. It cannot be saved before then. Print it only if a physical copy is required. Anyone can verify it with the QR code or Reference No. and Fingerprint printed on it.'];
+        $steps[] = ['Final Processing', 'Once all required signatures are complete, the office will issue the document to you.'];
+        $steps[] = ['Download', 'Your completed document will be available on this page. Download your copy and print it only if a physical copy is required. You can also verify its authenticity using the QR code.'];
 
         return $steps;
     }

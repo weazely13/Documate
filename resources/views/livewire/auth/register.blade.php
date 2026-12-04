@@ -129,7 +129,7 @@
                         @error('date_of_birth') <p class="error">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="col-span-2">
+                    <div class="sm:col-span-2">
                         <label class="text-sm font-medium text-gray-700">Contact Number <span class="text-red-500">*</span></label>
                         <input wire:model.live="contact_number" placeholder="e.g. 09123456789"
                             class="input focus:border-[#2A57B4] focus:ring-2 focus:ring-[#2A57B4]/30
@@ -202,7 +202,7 @@
                         @error('academic_status') <p class="error">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="col-span-2">
+                    <div class="sm:col-span-2">
                         <label class="text-sm font-medium text-gray-700">Organization</label>
                         <select wire:model.live="organization_id" @disabled(! $program_id)
                             class="input focus:border-[#2A57B4] focus:ring-2 focus:ring-[#2A57B4]/30 disabled:bg-gray-100
@@ -262,7 +262,7 @@
                         <div class="mt-3 space-y-2">
                             @if($e_slip && $ocrError === 'quota')
                                 <div class="flex items-start gap-2 bg-amber-50 text-amber-800 px-3 py-2 rounded-lg text-sm border border-amber-200">
-                                    <span class="text-lg">⚠</span>
+                                    <i class="bx bx-error text-lg" aria-hidden="true"></i>
                                     <div>
                                         <p class="font-semibold">Verification service unavailable</p>
                                         <p class="text-xs">The AI scanning limit has been reached, so your e-slip couldn't be checked. Please try again later or contact the VPSD office.</p>
@@ -270,7 +270,7 @@
                                 </div>
                             @elseif($e_slip && $ocrError === 'failed')
                                 <div class="flex items-start gap-2 bg-red-50 text-red-700 px-3 py-2 rounded-lg text-sm border border-red-200">
-                                    <span class="text-lg">✖</span>
+                                    <i class="bx bx-x-circle text-lg" aria-hidden="true"></i>
                                     <div>
                                         <p class="font-semibold">Couldn't read your e-slip</p>
                                         <p class="text-xs">Upload a clearer JPG or PNG and try again.</p>
@@ -290,7 +290,7 @@
                             <!-- VERIFIED -->
                             @if($e_slip && $isVerified)
                                 <div class="flex items-center gap-2 bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm border border-green-200">
-                                    <span class="text-lg">✔</span>
+                                    <i class="bx bx-check-circle text-lg" aria-hidden="true"></i>
                                     <div>
                                         <p class="font-semibold">Student Verified</p>
                                         <p class="text-xs text-green-600">You can proceed with registration</p>
@@ -301,7 +301,7 @@
                             <!-- FAILED -->
                            @if($e_slip && !$isVerified && $ocrResult && !$ocrError)
                                 <div class="flex items-center gap-2 bg-red-50 text-red-700 px-3 py-2 rounded-lg text-sm border border-red-200">
-                                    <span class="text-lg">✖</span>
+                                    <i class="bx bx-x-circle text-lg" aria-hidden="true"></i>
                                     <div>
                                         <p class="font-semibold">Verification Failed</p>
                                         <p class="text-xs text-red-600">Please upload a valid e-slip</p>
@@ -365,10 +365,10 @@
                         <!-- CHECKLIST -->
                         <div class="text-sm mt-2 space-y-1">
 
-                            <p :class="rules.length ? 'text-green-600' : 'text-gray-400'">✔ At least 8 characters</p>
-                            <p :class="rules.number ? 'text-green-600' : 'text-gray-400'">✔ Contains a number</p>
-                            <p :class="rules.upper ? 'text-green-600' : 'text-gray-400'">✔ One uppercase letter</p>
-                            <p :class="rules.symbol ? 'text-green-600' : 'text-gray-400'">✔ One symbol</p>
+                            <p :class="rules.length ? 'text-green-600' : 'text-gray-400'"><i class="bx bx-check" aria-hidden="true"></i> At least 8 characters</p>
+                            <p :class="rules.number ? 'text-green-600' : 'text-gray-400'"><i class="bx bx-check" aria-hidden="true"></i> Contains a number</p>
+                            <p :class="rules.upper ? 'text-green-600' : 'text-gray-400'"><i class="bx bx-check" aria-hidden="true"></i> One uppercase letter</p>
+                            <p :class="rules.symbol ? 'text-green-600' : 'text-gray-400'"><i class="bx bx-check" aria-hidden="true"></i> One symbol</p>
 
                         </div>
                     </div>
@@ -464,7 +464,7 @@
 
     <div class="bg-white p-6 rounded-2xl text-center shadow-2xl">
         <h2 class="text-red-600 font-semibold mb-2">Incomplete Form</h2>
-        <p class="mb-4 text-gray-600">Please fill all required fields correctly.</p>
+        <p class="mb-4 text-gray-600">Please fill out all required fields correctly.</p>
         <button @click="showError=false"
             class="px-6 py-2 bg-[#2A57B4] hover:opacity-90 text-white rounded-lg transition">
             OK
@@ -485,13 +485,13 @@
 
             @if($isVerified)
                 <div class="flex items-center justify-center gap-2 text-green-600 font-semibold text-lg">
-                    <span class="text-2xl">✔</span>
+                    <i class="bx bx-check-circle text-2xl" aria-hidden="true"></i>
                     Verified Student
                 </div>
                 <p class="text-sm text-gray-500">All required fields matched successfully</p>
             @else
                 <div class="flex items-center justify-center gap-2 text-red-600 font-semibold text-lg">
-                    <span class="text-2xl">✖</span>
+                    <i class="bx bx-x-circle text-2xl" aria-hidden="true"></i>
                     Verification Failed
                 </div>
                 <p class="text-sm text-gray-500">Some required fields did not match</p>
@@ -561,8 +561,8 @@
                     };
 
                     $badge = match($status) {
-                        'match' => ['✔ Match', 'bg-green-100 text-green-700'],
-                        'mismatch' => ['✖ Mismatch', 'bg-red-100 text-red-700'],
+                        'match' => ['Match', 'bg-green-100 text-green-700'],
+                        'mismatch' => ['Mismatch', 'bg-red-100 text-red-700'],
                         default => ['• Not Required', 'bg-gray-100 text-gray-500'],
                     };
 
@@ -599,7 +599,6 @@
                 $status = ($ocrResult['officially_enrolled'] ?? false) ? 'match' : 'mismatch';
 
                 $color = $status === 'match' ? 'text-green-600' : 'text-red-600';
-                $icon = $status === 'match' ? '✔' : '✖';
                 $enrolled = $ocrResult['officially_enrolled'] ?? false;
             @endphp
 
@@ -607,7 +606,7 @@
                 @if($enrolled)
                     <div class="p-3 bg-green-50 border border-green-200 rounded-lg text-sm space-y-1">
                         <p class="font-semibold text-green-700 flex items-center gap-1.5">
-                            <span class="text-base">✔</span> Enrollment stamp detected
+                            <i class="bx bx-check-circle text-base" aria-hidden="true"></i> Enrollment stamp detected
                         </p>
                         @if(!empty($ocrResult['stamp_registrar']))
                             <p class="text-gray-600">Issued by: <span class="font-medium">{{ $ocrResult['stamp_registrar'] }}</span></p>
@@ -635,7 +634,7 @@
             <div class="col-span-3 mt-4 pt-4 border-t">
                 <div class="p-3 rounded-lg text-sm space-y-1 border {{ $procOk ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200' }}">
                     <p class="font-semibold flex items-center gap-1.5 {{ $procOk ? 'text-green-700' : 'text-red-600' }}">
-                        <span class="text-base">{{ $procOk ? '✔' : '✖' }}</span> Processing details
+                        <i class="bx {{ $procOk ? 'bx-check-circle' : 'bx-x-circle' }} text-base" aria-hidden="true"></i> Processing details
                     </p>
 
                     <p class="text-gray-600">
@@ -667,11 +666,11 @@
         <div class="mt-6 text-center">
             @if($isVerified)
                 <p class="text-green-600 font-semibold">
-                    ✔ Verified — You can proceed
+                    <i class="bx bx-check-circle" aria-hidden="true"></i> Verified — You can proceed
                 </p>
             @else
                 <p class="text-red-600 font-semibold">
-                    ✖ Verification failed
+                    <i class="bx bx-x-circle" aria-hidden="true"></i> Verification failed
                 </p>
             @endif
         </div>

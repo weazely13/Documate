@@ -46,6 +46,13 @@ class ManageUsers extends Component
 
     public function updatingShowRemoved() { $this->resetPage(); }
 
+    /** The Filters pop-up's Reset: its own filters only; the search stays, as on Workflow review. */
+    public function resetFilters(): void
+    {
+        $this->reset(['roleFilter', 'statusFilter', 'yearFilter', 'showRemoved']);
+        $this->resetPage();
+    }
+
     /** Which Users and Accounts Manager sidebar item is open, read from the page URL once. */
     public string $navKey = 'accounts';
 
@@ -254,7 +261,7 @@ class ManageUsers extends Component
     {
         $currentPage = $this->getPage();
 
-        if ($currentPage > 1 && ! $this->getUsersQuery()->forPage($currentPage, 30)->exists()) {  // was 15
+        if ($currentPage > 1 && ! $this->getUsersQuery()->forPage($currentPage, 50)->exists()) {
             $this->previousPage();
         }
     }
@@ -265,7 +272,7 @@ class ManageUsers extends Component
             ? "CASE WHEN trim(year_level) <> '' AND trim(year_level) NOT GLOB '*[^0-9]*' THEN CAST(trim(year_level) AS INTEGER) ELSE 999 END ASC"
             : "CASE WHEN year_level REGEXP '^[0-9]+$' THEN CAST(year_level AS UNSIGNED) ELSE 999 END ASC";
 
-        return User::with(['role', 'organization', 'program', 'officerRecord.position', 'signatoryAssignments.role'])
+        return User::with(['role', 'organization', 'program.college', 'officerRecord.position', 'signatoryAssignments.role'])
             ->when($this->showRemoved, fn ($q) => $q->onlyTrashed())
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
@@ -306,7 +313,7 @@ class ManageUsers extends Component
 
     public function render()
     {
-        $users = $this->getUsersQuery()->paginate(20);
+        $users = $this->getUsersQuery()->paginate(50);
 
         $roles = Role::orderBy('role_name')->get();
 

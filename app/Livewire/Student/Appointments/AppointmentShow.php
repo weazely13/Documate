@@ -27,6 +27,25 @@ class AppointmentShow extends Component
         return $this->buildTimeline($this->appointment);
     }
 
+    /**
+     * The page that renders an online (paperless) document exactly as its PDF looks,
+     * so it can be shown right here instead of sending the student to My Documents.
+     */
+    #[Computed]
+    public function onlinePreviewUrl(): ?string
+    {
+        $ws = $this->appointment->workspace;
+
+        if (! $ws || ! $ws->usesWorkflow() || $ws->workflow_status === \App\Enums\TransactionStatus::Draft) {
+            return null;
+        }
+
+        $previewable = \App\Workflow\Documents\DocumentRegistry::has($ws->document_type)
+            || \App\Services\Workflow\TransactionSnapshot::hasAny($ws);
+
+        return $previewable ? route('student.transactions.preview', $ws->workspace_id) : null;
+    }
+
     #[Computed]
     public function queueList()
     {

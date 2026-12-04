@@ -14,7 +14,7 @@
                     {{ $ws->transaction_code }}@unless ($toSelf) &middot; {{ $ws->field_values['student_name'] ?? '' }}@endunless
                 </p>
             </div>
-            <div class="shrink-0">@include('livewire.workflow._badge', ['status' => $ws->workflow_status])</div>
+            <div class="shrink-0">@include('livewire.workflow._badge', ['ws' => $ws])</div>
         </div>
     </div>
 
@@ -57,6 +57,13 @@
                 </div>
             </section>
 
+            @if (in_array($ws->workflow_status?->value, ['submitted', 'under_review', 'action_required', 'approved'], true) || $ws->ai_flag)
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                    @include('livewire.admin.workflow._ai-check', ['ws' => $ws, 'run' => 'runAiCheck',
+                        'canRun' => in_array($ws->workflow_status?->value, ['submitted', 'under_review', 'action_required', 'approved'], true)])
+                </div>
+            @endif
+
             @if ($approvals->isNotEmpty())
                 <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                     <h3 class="text-sm font-semibold text-slate-900">Signatures</h3>
@@ -67,7 +74,7 @@
             @if ($seal)
                 <section class="rounded-2xl border p-4 shadow-sm sm:p-5 {{ $seal['valid'] ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50' }}">
                     <h3 class="text-sm font-semibold {{ $seal['valid'] ? 'text-emerald-800' : 'text-rose-800' }}">{{ $seal['valid'] ? 'Seal intact' : 'Seal check failed' }}</h3>
-                    <p class="mt-0.5 break-all text-xs {{ $seal['valid'] ? 'text-emerald-700' : 'text-rose-700' }}">Fingerprint {{ $seal['fingerprint'] }}</p>
+                    <p class="mt-0.5 break-all text-xs {{ $seal['valid'] ? 'text-emerald-700' : 'text-rose-700' }}">Digital fingerprint {{ $seal['fingerprint'] }}</p>
                     @if ($ws->verification_token)
                         <a href="{{ route('document.verify', $ws->verification_token) }}" target="_blank" rel="noopener"
                            class="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-[#2A57B4] hover:underline">Open the public verification page</a>

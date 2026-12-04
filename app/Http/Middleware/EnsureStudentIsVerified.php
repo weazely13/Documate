@@ -27,7 +27,7 @@ class EnsureStudentIsVerified
             $latest->academic_year !== currentAcademicYear()
         );
 
-        // 🔥 If verification required
+        // If verification required
         if ($needsVerification) {
 
             // If verification window is open → redirect to verification page

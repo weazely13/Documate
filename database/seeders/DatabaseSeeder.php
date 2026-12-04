@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
         ]);
 
-        // ✅ Role IDs
+        // Role IDs
         $studentRoleId = Role::where('role_name', 'Student')->value('id');
         $officerRoleId = Role::where('role_name', 'Officer')->value('id');
         $adminRoleId   = Role::where('role_name', 'Admin')->value('id');
@@ -44,7 +44,7 @@ class DatabaseSeeder extends Seeder
         $studentNumber = 2100200;
 
         // =========================
-        // 🎓 STUDENTS (10)
+        // STUDENTS (10)
         // =========================
         for ($i = 0; $i < 10; $i++) {
             User::firstOrCreate(
@@ -72,14 +72,14 @@ class DatabaseSeeder extends Seeder
 
                 'profile_picture' => null,
 
-                // 🔥 Must verify first
+                // Must verify first
                 'account_status' => 'pending_verification',
                 ],
             );
         }
 
         // =========================
-        // 🏅 OFFICERS (5)
+        // OFFICERS (5)
         // =========================
         for ($i = 0; $i < 5; $i++) {
             User::firstOrCreate(
@@ -112,7 +112,7 @@ class DatabaseSeeder extends Seeder
         }
 
         // =========================
-        // 👑 ADMIN (1)
+        // ADMIN (1)
         // =========================
         User::firstOrCreate(
             ['student_number' => 'ADMIN-001'],

@@ -6,7 +6,7 @@ use Livewire\Volt\Volt;
 
 Route::middleware('guest')->group(function () {
 
-    // ❌ removed register & login
+    // removed register & login
 
     Volt::route('forgot-password', 'pages.auth.forgot-password')
         ->name('password.request');

@@ -7,7 +7,7 @@
         'Needs Upload' => ['Needs upload', 'bg-amber-500 text-white'],
         default => ['Awaiting visit', 'bg-slate-500 text-white'],
     };
-    // Where the paper form is: 0 visit, 1 upload, 2 AI check, 3 verified
+    // Where the paper form is: 0 visit, 1 upload, 2 AI Findings, 3 verified
     $stage = match ($docStatus) {
         'Verified' => 4,
         'Reviewing' => 2,
@@ -48,7 +48,7 @@
         {{-- Left: the check, step by step --}}
         <div class="min-w-0 space-y-5">
             <ol class="grid grid-cols-4 gap-2" aria-label="Progress">
-                @foreach (['Visited the office', 'Signed copy uploaded', 'AI check', 'Verified'] as $i => $stepLabel)
+                @foreach (['Visited the office', 'Signed copy uploaded', 'AI Findings', 'Verified'] as $i => $stepLabel)
                     @php
                         $done = $i < $stage;
                         $now = $i === $stage && $stage < 4;
@@ -114,46 +114,103 @@
                             </div>
                         @endif
 
+                        {{-- Phone photos (iPhone HEIC, big screenshots) are turned into a JPEG of at most 2000px in the browser
+                             before they are sent, so any photo works and stays under the server's upload limit.
+                             The capture of the filled-in form for the AI gives up after 8s instead of hanging. --}}
                         <form
                             x-data="{
-                                capturing: false,
-                                async submitUpload() {
-                                    this.capturing = true;
+                                state: 'idle', progress: 0, error: '',
+                                get busy() { return ['converting', 'uploading', 'capturing'].includes(this.state); },
+                                async toJpeg(file) {
+                                    const url = URL.createObjectURL(file);
+                                    try {
+                                        const img = await new Promise((ok, fail) => {
+                                            const i = new Image();
+                                            i.onload = () => ok(i);
+                                            i.onerror = () => fail(new Error('decode'));
+                                            i.src = url;
+                                        });
+                                        const r = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+                                        const c = document.createElement('canvas');
+                                        c.width = Math.round(img.naturalWidth * r);
+                                        c.height = Math.round(img.naturalHeight * r);
+                                        const ctx = c.getContext('2d');
+                                        ctx.fillStyle = '#ffffff';
+                                        ctx.fillRect(0, 0, c.width, c.height);
+                                        ctx.drawImage(img, 0, 0, c.width, c.height);
+                                        const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+                                        if (! blob) throw new Error('encode');
+                                        return new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+                                    } finally {
+                                        URL.revokeObjectURL(url);
+                                    }
+                                },
+                                async pick(e) {
+                                    const file = e.target.files && e.target.files[0];
+                                    if (! file) return;
+                                    this.error = ''; this.progress = 0;
+                                    let send = file;
+                                    if (file.type !== 'application/pdf' && ! /\.pdf$/i.test(file.name)) {
+                                        this.state = 'converting';
+                                        try { send = await this.toJpeg(file); } catch (err) { send = file; }
+                                    }
+                                    this.state = 'uploading';
+                                    $wire.upload('supportingFile', send,
+                                        () => { this.state = 'ready'; },
+                                        () => { this.state = 'idle'; this.error = 'The photo could not be uploaded. Check your connection and try again.'; },
+                                        (ev) => { this.progress = ev.detail.progress; });
+                                },
+                                async capture() {
                                     const el = document.getElementById('document-preview-canvas-mobile')
                                         ?? document.getElementById('document-preview-canvas');
                                     const visibleEl = (el && el.offsetParent !== null) ? el
                                         : document.getElementById('document-preview-canvas');
+                                    if (! visibleEl || ! window.html2canvas) return;
                                     const wrap = document.getElementById('doc-scale-wrap');
                                     const shrunk = wrap ? wrap.style.transform : '';
                                     if (wrap) wrap.style.transform = 'none';
                                     try {
-                                        if (el && window.html2canvas) {
-                                            const canvas = await html2canvas(visibleEl, { backgroundColor: '#ffffff', scale: 1, useCORS: true });
-                                            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                                            await $wire.set('referenceImageBase64', dataUrl);
-                                        }
+                                        const canvas = await Promise.race([
+                                            html2canvas(visibleEl, { backgroundColor: '#ffffff', scale: 1, useCORS: true }),
+                                            new Promise((_, fail) => setTimeout(() => fail(new Error('timeout')), 8000)),
+                                        ]);
+                                        await $wire.set('referenceImageBase64', canvas.toDataURL('image/jpeg', 0.8), false);
                                     } catch (e) {
                                         console.warn('Could not capture preview frame', e);
                                     } finally {
                                         if (wrap) wrap.style.transform = shrunk;
-                                        this.capturing = false;
-                                        $wire.uploadSupportingFile();
+                                    }
+                                },
+                                async submitUpload() {
+                                    if (this.state !== 'ready') return;
+                                    this.state = 'capturing';
+                                    await this.capture();
+                                    this.state = 'sending';
+                                    try { await $wire.uploadSupportingFile(); } finally {
+                                        this.state = 'idle';
+                                        if (this.$refs.file) this.$refs.file.value = '';
                                     }
                                 }
                             }"
                             @submit.prevent="submitUpload"
                             class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center"
                         >
-                            <input type="file" wire:model="supportingFile" accept=".jpg,.jpeg,.png,.pdf"
-                                class="block w-full min-w-0 text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-200/60 file:px-3 file:py-2.5 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200">
+                            <div class="min-w-0 flex-1">
+                                <input x-ref="file" type="file" accept="image/*,.heic,.heif,application/pdf" @change="pick($event)" :disabled="busy"
+                                    class="block w-full min-w-0 text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-200/60 file:px-3 file:py-2.5 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200">
+                                <p x-show="state === 'converting'" x-cloak class="mt-1.5 text-xs text-slate-500">Optimizing the photo…</p>
+                                <p x-show="state === 'uploading'" x-cloak class="mt-1.5 text-xs tabular-nums text-slate-500">Uploading the photo… <span x-text="progress + '%'"></span></p>
+                                <p x-show="state === 'ready'" x-cloak class="mt-1.5 text-xs text-emerald-700">Photo ready. Tap Upload photo to send it for review.</p>
+                                <p x-show="error" x-cloak class="mt-1.5 text-xs font-medium text-rose-600" x-text="error"></p>
+                            </div>
 
-                            <button type="submit" :disabled="capturing" wire:loading.attr="disabled" wire:target="uploadSupportingFile"
+                            <button type="submit" :disabled="state !== 'ready'"
                                 class="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#2A57B4] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#24499A] disabled:opacity-50 sm:w-auto">
-                                <span x-show="!capturing" wire:loading.remove wire:target="uploadSupportingFile">Upload file</span>
-                                <span x-show="capturing" class="flex items-center gap-1.5">
+                                <span x-show="! busy && state !== 'sending'">Upload photo</span>
+                                <span x-show="busy" x-cloak class="flex items-center gap-1.5">
                                     <i class='bx bx-loader-alt animate-spin'></i> Preparing...
                                 </span>
-                                <span wire:loading wire:target="uploadSupportingFile" class="flex items-center gap-1.5">
+                                <span x-show="state === 'sending'" x-cloak class="flex items-center gap-1.5">
                                     <i class='bx bx-loader-alt animate-spin'></i> Uploading...
                                 </span>
                             </button>
@@ -200,138 +257,10 @@
                 </div>
             @endif
 
-            {{-- AI review --}}
-            @php $hasContentAnalysis = array_key_exists('matches_document', $workspace->analysis_data ?? []); @endphp
-            @if($workspace->analysis_summary || $workspace->ocr_text || $hasContentAnalysis)
-                <div class="{{ $card }} space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div class="flex items-center gap-2">
-                            <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-[#2A57B4]">
-                                <i class='bx bx-bot text-lg'></i>
-                            </div>
-                            <h3 class="text-sm font-semibold text-slate-900">AI verification summary</h3>
-                        </div>
-
-                        @if($hasContentAnalysis)
-                            @php
-                                $isApproved = ($workspace->analysis_data['matches_document'] ?? false)
-                                    && ($workspace->analysis_data['readable'] ?? false)
-                                    && ($workspace->analysis_data['fields_complete'] ?? false)
-                                    && ($workspace->analysis_data['has_signature_or_stamp'] ?? false)
-                                    && ($workspace->analysis_data['fields_match_expected'] ?? true);
-                            @endphp
-                            <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $isApproved ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20' : 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20' }}">
-                                <i class='bx {{ $isApproved ? "bx-check-circle" : "bx-error-circle" }}'></i>
-                                {{ $isApproved ? 'Passed' : 'Attention required' }}
-                            </span>
-                        @endif
-                    </div>
-
-                    @if($workspace->analysis_summary)
-                        <blockquote class="rounded-lg border-l-4 border-slate-300 bg-slate-50/80 p-3 text-sm italic text-slate-600">
-                            "{{ $workspace->analysis_summary }}"
-                        </blockquote>
-                    @endif
-
-                    @if(!empty($workspace->analysis_data))
-                        @php
-                            $checks = [
-                                'matches_document' => 'Document layout match',
-                                'readable' => 'Text legibility and clarity',
-                                'fields_complete' => 'All mandatory fields populated',
-                                'has_signature_or_stamp' => 'Official stamp or signature',
-                                'fields_match_expected' => 'Field data matches record',
-                            ];
-                        @endphp
-                        <div class="grid gap-2 sm:grid-cols-2">
-                            @foreach($checks as $key => $label)
-                                @php $pass = (bool) ($workspace->analysis_data[$key] ?? ($key === 'fields_match_expected')); @endphp
-                                <div class="flex items-center gap-2 rounded-lg border border-slate-100 p-2.5 text-sm">
-                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full {{ $pass ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600' }}">
-                                        <i class='bx {{ $pass ? "bx-check" : "bx-x" }}'></i>
-                                    </span>
-                                    <span class="{{ $pass ? 'font-medium text-slate-700' : 'text-slate-500' }}">{{ $label }}</span>
-                                </div>
-                            @endforeach
-                        </div>
-
-                        @if(!empty($workspace->analysis_data['missing_fields']))
-                            <div class="rounded-lg border border-amber-200/60 bg-amber-50/50 p-3">
-                                <p class="text-sm font-semibold text-amber-800">Incomplete fields detected</p>
-                                <div class="mt-2 flex flex-wrap gap-1.5">
-                                    @foreach($workspace->analysis_data['missing_fields'] as $field)
-                                        <span class="rounded-md border border-amber-300/60 bg-white px-2 py-0.5 text-xs font-medium text-amber-800">{{ $field }}</span>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
-
-                        @if(!empty($workspace->analysis_data['field_matches']))
-                            <div class="space-y-2">
-                                <p class="text-sm font-semibold text-slate-700">Detailed data validation</p>
-
-                                {{-- Phones: one block per field --}}
-                                <ul class="space-y-2 md:hidden">
-                                    @foreach($workspace->analysis_data['field_matches'] as $fm)
-                                        <li class="rounded-lg border border-slate-200/80 p-3 text-sm">
-                                            <div class="flex items-center justify-between gap-2">
-                                                <p class="font-medium text-slate-800">{{ $fm['label'] ?? '—' }}</p>
-                                                @if($fm['matches'] ?? false)
-                                                    <i class='bx bx-check-circle text-lg text-emerald-600'></i>
-                                                @else
-                                                    <i class='bx bx-x-circle text-lg text-rose-600'></i>
-                                                @endif
-                                            </div>
-                                            <dl class="mt-1.5 space-y-0.5 text-xs">
-                                                <div class="flex justify-between gap-3"><dt class="text-slate-400">System record</dt><dd class="break-words text-right text-slate-600">{{ $fm['expected_value'] ?? '—' }}</dd></div>
-                                                <div class="flex justify-between gap-3"><dt class="text-slate-400">Document value</dt><dd class="break-words text-right text-slate-600">{{ $fm['found_value'] ?? '—' }}</dd></div>
-                                            </dl>
-                                        </li>
-                                    @endforeach
-                                </ul>
-
-                                {{-- md and up: table --}}
-                                <div class="hidden overflow-x-auto rounded-lg border border-slate-200/80 md:block">
-                                    <table class="w-full text-left text-xs">
-                                        <thead class="border-b border-slate-200 bg-slate-50 font-medium text-slate-500">
-                                            <tr>
-                                                <th class="px-3 py-2">Field</th>
-                                                <th class="px-3 py-2">System record</th>
-                                                <th class="px-3 py-2">Document value</th>
-                                                <th class="px-3 py-2 text-center">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y divide-slate-100">
-                                            @foreach($workspace->analysis_data['field_matches'] as $fm)
-                                                <tr class="hover:bg-slate-50/50">
-                                                    <td class="px-3 py-2 font-medium text-slate-800">{{ $fm['label'] ?? '—' }}</td>
-                                                    <td class="px-3 py-2 text-slate-600">{{ $fm['expected_value'] ?? '—' }}</td>
-                                                    <td class="px-3 py-2 text-slate-600">{{ $fm['found_value'] ?? '—' }}</td>
-                                                    <td class="px-3 py-2 text-center">
-                                                        @if($fm['matches'] ?? false)
-                                                            <i class='bx bx-check-circle text-base text-emerald-600'></i>
-                                                        @else
-                                                            <i class='bx bx-x-circle text-base text-rose-600'></i>
-                                                        @endif
-                                                    </td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        @endif
-                    @endif
-
-                    @if($workspace->ocr_text)
-                        <details class="group rounded-lg border border-slate-200/80 bg-slate-50/50 p-3">
-                            <summary class="flex cursor-pointer items-center justify-between text-sm font-semibold text-slate-600 group-open:text-slate-900">
-                                <span>View extracted text</span>
-                                <i class='bx bx-chevron-down text-base transition-transform group-open:rotate-180'></i>
-                            </summary>
-                            <p class="mt-2 whitespace-pre-wrap break-words border-t border-slate-200/60 pt-2 font-mono text-[11px] leading-relaxed text-slate-600">{{ $workspace->ocr_text }}</p>
-                        </details>
-                    @endif
+            {{-- AI findings: the same partial as Transaction Records and the student's My Documents --}}
+            @if($workspace->analysis_summary || $workspace->ocr_text || array_key_exists('matches_document', $workspace->analysis_data ?? []))
+                <div class="{{ $card }}">
+                    @include('partials.photo-ai-findings', ['ws' => $workspace])
                 </div>
             @endif
             <div class="{{ $card }}">
@@ -368,8 +297,7 @@
         <div class="min-w-0 lg:sticky lg:top-4 lg:self-start">
             <div class="mb-2 flex items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-sm font-semibold text-slate-900">The form as the student filled it in</h2>
-                    <p class="text-xs text-slate-500">The uploaded photo is checked against this page.</p>
+                    <h2 class="text-sm font-semibold text-slate-900">Form Preview</h2>
                 </div>
             </div>
             {{-- Document preview --}}

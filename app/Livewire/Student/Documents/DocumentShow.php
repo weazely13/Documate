@@ -21,6 +21,14 @@ class DocumentShow extends Component
     public function mount(StudentDocumentWorkspace $workspace): void
     {
         abort_unless($workspace->user_id === Auth::id(), 403);
+
+        // Online forms have no paper template: they live on the transaction page.
+        if ($workspace->document_type) {
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                new \Illuminate\Http\RedirectResponse(route('student.transactions.show', $workspace->workspace_id))
+            );
+        }
+
         $this->workspace = $workspace->load('template.currentVersion.fields');
     }
 
@@ -131,6 +139,16 @@ class DocumentShow extends Component
             ->whereIn('status', ['pending', 'approved'])
             ->latest()
             ->first();
+    }
+
+    /** The student already brought the paper form in; the office still has to upload its photo. */
+    #[Computed]
+    public function visitCompleted(): bool
+    {
+        return $this->workspace->appointments()
+            ->whereNotIn('status', ['retracted'])
+            ->latest()
+            ->value('status') === 'attended';
     }
 
     #[Computed]

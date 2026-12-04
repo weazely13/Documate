@@ -34,6 +34,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'program_id',
     'organization_id',
     'year_level',
+    'honorific',
+    'post_nominals',
     'section', 
     'academic_status',
     'password',
@@ -41,6 +43,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'profile_picture',
     'account_status',
     'verification_version',
+    'signature_email_alerts',
     ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -64,12 +67,19 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'signature_enabled' => 'boolean'
+            'signature_email_alerts' => 'boolean',
         ];
     }
 
     protected static function booted(): void
     {
+        // Wherever the email is changed, the new address has to be confirmed again.
+        static::updating(function (User $u) {
+            if ($u->isDirty('email') && ! $u->isDirty('email_verified_at') && strtolower((string) $u->email) !== strtolower((string) $u->getOriginal('email'))) {
+                $u->email_verified_at = null;
+            }
+        });
+
         static::deleting(function (User $u) {
             if (! $u->isForceDeleting()) {
                 $u->signatoryAssignments()->update(['is_active' => false]); // a deleted user can't hold a signing role
@@ -156,12 +166,24 @@ class User extends Authenticatable
     }
 
     /**
-     * "First M. Last Suffix", the way the forms and PDFs print a name. Use $user->full_name
-     * anywhere a person's name is shown so the middle initial is never dropped.
+     * "Dr. First M. Last Suffix": the person's chosen honorific (if any) in front, the way the system shows a name.
+     * Use $user->full_name anywhere a person's name is shown so the honorific and middle initial are never dropped.
      */
     public function getFullNameAttribute(): string
     {
+        return \App\Support\Honorifics::prefix($this->honorific, $this->plain_full_name);
+    }
+
+    /** "First M. Last Suffix" without the honorific: for matching a typed or scanned name, not for showing it. */
+    public function getPlainFullNameAttribute(): string
+    {
         return self::formatName($this->first_name, $this->middle_name, $this->last_name, $this->suffix);
+    }
+
+    /** "Dr. First": how a person is greeted (Home, the assistant, emails). Just the first name when there is no honorific. */
+    public function getDisplayFirstNameAttribute(): string
+    {
+        return \App\Support\Honorifics::prefix($this->honorific, $this->first_name);
     }
 
     public static function formatName(?string $first, ?string $middle, ?string $last, ?string $suffix = null): string

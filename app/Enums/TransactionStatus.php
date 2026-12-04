@@ -17,13 +17,29 @@ enum TransactionStatus: string
     {
         return match ($this) {
             self::Draft => 'Draft',
-            self::Submitted => 'Submitted',
-            self::UnderReview => 'Under Review',
-            self::ActionRequired => 'Action Required',
+            self::Submitted => 'Pending',
+            self::UnderReview => 'Reviewing',
+            self::ActionRequired => 'Revision',
             self::Rejected => 'Rejected',
-            self::Approved => 'Approved',
+            self::Approved => 'Signed',
             self::Completed => 'Completed',
             self::Voided => 'Voided',
+        };
+    }
+
+    /** The status palette hue (App\Support\StatusStyle::TONES), as on Reports. */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Completed => 'emerald',
+            self::Submitted => 'yellow',       // Pending: waiting to be reviewed
+            self::UnderReview => 'blue',       // Reviewing: being reviewed
+            // (Signing, not a stored status, is purple: StatusStyle::transaction)
+            self::ActionRequired => 'orange',  // Revision: needs changes before it can go on
+            self::Approved => 'green',         // Signed: ready to issue to the student
+            self::Rejected => 'rose',
+            self::Voided => 'slate',
+            self::Draft => 'slate',
         };
     }
 

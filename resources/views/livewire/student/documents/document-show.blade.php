@@ -5,15 +5,8 @@
     $btnSecondary = $btnBase . ' border border-slate-200 bg-white text-slate-800 shadow-sm hover:border-slate-300 hover:bg-slate-50';
 
     $done = $workspace->isCompleted();
-    $status = $workspace->displayStatus();
-    $pill = match ($status['tone']) {
-        'green' => 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-        'amber' => 'bg-amber-50 text-amber-800 ring-amber-200',
-        'red' => 'bg-rose-50 text-rose-800 ring-rose-200',
-        default => 'bg-slate-100 text-slate-600 ring-slate-200',
-    };
     $title = $workspace->template?->name
-        ? \Illuminate\Support\Str::title(str_replace('_', ' ', $workspace->template->name))
+        ? \App\Support\TemplateName::display($workspace->template->name)
         : 'Document';
     $pdfUrl = $workspace->generated_pdf_path ? Storage::disk('public')->url($workspace->generated_pdf_path) : null;
     $canvasW = $this->canvas['width'] ?? 794;
@@ -21,7 +14,7 @@
     $hasContentAnalysis = array_key_exists('matches_document', $workspace->analysis_data ?? []);
 @endphp
 
-{{-- A paper form the student filled in: the page itself, what to do with it, and what has happened so far.
+{{-- A paper form the student filled out: the page itself, what to do with it, and what has happened so far.
      Phones: header, actions, page, review, timeline. Desktop: the page on the left, actions and timeline on the right. --}}
 <div x-data="{ confirmDelete: false, confirmEdit: false }" class="mx-auto max-w-6xl space-y-5 pb-28">
 
@@ -33,7 +26,7 @@
         </a>
         <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h1 class="min-w-0 break-words text-xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-2xl">{{ $title }}</h1>
-            <span class="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 {{ $pill }}">{{ $status['label'] }}</span>
+            <x-status-badge :paper="$done" />
         </div>
         <p class="mt-0.5 text-sm text-slate-500">Paper form · Started {{ $workspace->created_at->format('M j, Y') }}</p>
     </div>
@@ -58,8 +51,13 @@
                     </div>
                 @endif
             @else
-                <p class="text-sm font-medium text-slate-900">Next: print it and bring it to the VPSD office.</p>
-                <p class="mt-0.5 text-xs text-slate-500">Book a visit so the office expects you.</p>
+                @if ($this->visitCompleted)
+                    <p class="text-sm font-medium text-slate-900">Visit completed.</p>
+                    <p class="mt-0.5 text-xs text-slate-500">The VPSD personnel will upload a photo of this document for it to become an online copy.</p>
+                @else
+                    <p class="text-sm font-medium text-slate-900">Next: print it and bring it to the VPSD office.</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Book a visit so the office expects you.</p>
+                @endif
 
                 @if (! empty($workspace->analysis_data['error_code']))
                     <p class="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
@@ -73,7 +71,7 @@
                         <a href="{{ route('student.appointments.show', $this->activeAppointment) }}" wire:navigate class="{{ $btnPrimary }} col-span-2 lg:col-span-1">
                             <i class="bx bx-calendar-check text-lg" aria-hidden="true"></i> View appointment
                         </a>
-                    @else
+                    @elseif (! $this->visitCompleted)
                         <a href="{{ route('student.appointments.new', ['workspace' => $workspace->workspace_id]) }}" wire:navigate class="{{ $btnPrimary }} col-span-2 lg:col-span-1">
                             <i class="bx bx-calendar-plus text-lg" aria-hidden="true"></i> Book an appointment
                         </a>
@@ -171,119 +169,10 @@
                 </p>
             @endif
 
-            {{-- What the AI check found --}}
+            {{-- AI findings: the same partial as the admin's upload page and Transaction Records --}}
             @if ($workspace->analysis_summary || $workspace->ocr_text || $hasContentAnalysis)
-                <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div class="flex items-center gap-2">
-                            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f0f4fb] text-[#2A57B4]" aria-hidden="true"><i class="bx bx-bot text-lg"></i></span>
-                            <h2 class="text-sm font-semibold text-slate-900">Photo check</h2>
-                        </div>
-                        @if ($hasContentAnalysis)
-                            @php
-                                $isApproved = ($workspace->analysis_data['matches_document'] ?? false)
-                                    && ($workspace->analysis_data['readable'] ?? false)
-                                    && ($workspace->analysis_data['fields_complete'] ?? false)
-                                    && ($workspace->analysis_data['has_signature_or_stamp'] ?? false)
-                                    && ($workspace->analysis_data['fields_match_expected'] ?? true);
-                            @endphp
-                            <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 {{ $isApproved ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-rose-50 text-rose-800 ring-rose-200' }}">
-                                <i class="bx {{ $isApproved ? 'bx-check-circle' : 'bx-error-circle' }}" aria-hidden="true"></i>
-                                {{ $isApproved ? 'Passed' : 'Needs attention' }}
-                            </span>
-                        @endif
-                    </div>
-
-                    @if ($workspace->analysis_summary)
-                        <p class="rounded-lg border-l-4 border-slate-300 bg-slate-50 p-3 text-xs text-slate-600">{{ $workspace->analysis_summary }}</p>
-                    @endif
-
-                    @if (! empty($workspace->analysis_data))
-                        @php
-                            $checks = [
-                                'matches_document' => 'Matches the form layout',
-                                'readable' => 'Text is readable',
-                                'fields_complete' => 'Required fields filled in',
-                                'has_signature_or_stamp' => 'Has a stamp or signature',
-                                'fields_match_expected' => 'Details match your record',
-                            ];
-                        @endphp
-                        <ul class="grid gap-2 sm:grid-cols-2">
-                            @foreach ($checks as $key => $label)
-                                @php $pass = (bool) ($workspace->analysis_data[$key] ?? ($key === 'fields_match_expected')); @endphp
-                                <li class="flex items-center gap-2 rounded-lg border border-slate-100 p-2 text-xs">
-                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full {{ $pass ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' }}">
-                                        <i class="bx {{ $pass ? 'bx-check' : 'bx-x' }}" aria-hidden="true"></i>
-                                    </span>
-                                    <span class="{{ $pass ? 'font-medium text-slate-700' : 'text-slate-500' }}">{{ $label }}<span class="sr-only">: {{ $pass ? 'passed' : 'failed' }}</span></span>
-                                </li>
-                            @endforeach
-                        </ul>
-
-                        @if (! empty($workspace->analysis_data['missing_fields']))
-                            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3">
-                                <p class="text-xs font-semibold text-amber-800">Missing fields</p>
-                                <div class="mt-2 flex flex-wrap gap-1.5">
-                                    @foreach ($workspace->analysis_data['missing_fields'] as $field)
-                                        <span class="rounded-md border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-800">{{ $field }}</span>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
-
-                        @if (! empty($workspace->analysis_data['field_matches']))
-                            <div class="space-y-2">
-                                <p class="text-xs font-semibold text-slate-700">Field by field</p>
-                                {{-- Phones: one card per field; wider: a table --}}
-                                <ul class="space-y-2 sm:hidden">
-                                    @foreach ($workspace->analysis_data['field_matches'] as $fm)
-                                        <li class="rounded-lg border border-slate-200 p-2.5 text-xs">
-                                            <p class="flex items-center justify-between gap-2 font-medium text-slate-800">
-                                                {{ $fm['label'] ?? '-' }}
-                                                <i class="bx {{ ($fm['matches'] ?? false) ? 'bx-check-circle text-emerald-600' : 'bx-x-circle text-rose-600' }} text-base" aria-label="{{ ($fm['matches'] ?? false) ? 'Matches' : 'Does not match' }}"></i>
-                                            </p>
-                                            <p class="mt-1 text-slate-500">Record: <span class="text-slate-700">{{ $fm['expected_value'] ?? '-' }}</span></p>
-                                            <p class="text-slate-500">On the form: <span class="text-slate-700">{{ $fm['found_value'] ?? '-' }}</span></p>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                                <div class="hidden overflow-x-auto rounded-lg border border-slate-200 sm:block">
-                                    <table class="w-full text-left text-xs">
-                                        <thead class="border-b border-slate-200 bg-slate-50 font-semibold text-slate-500">
-                                            <tr>
-                                                <th class="px-3 py-2">Field</th>
-                                                <th class="px-3 py-2">Your record</th>
-                                                <th class="px-3 py-2">On the form</th>
-                                                <th class="px-3 py-2 text-center">Match</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y divide-slate-100">
-                                            @foreach ($workspace->analysis_data['field_matches'] as $fm)
-                                                <tr>
-                                                    <td class="px-3 py-2 font-medium text-slate-800">{{ $fm['label'] ?? '-' }}</td>
-                                                    <td class="px-3 py-2 text-slate-600">{{ $fm['expected_value'] ?? '-' }}</td>
-                                                    <td class="px-3 py-2 text-slate-600">{{ $fm['found_value'] ?? '-' }}</td>
-                                                    <td class="px-3 py-2 text-center">
-                                                        <i class="bx {{ ($fm['matches'] ?? false) ? 'bx-check-circle text-emerald-600' : 'bx-x-circle text-rose-600' }} text-base" aria-label="{{ ($fm['matches'] ?? false) ? 'Matches' : 'Does not match' }}"></i>
-                                                    </td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        @endif
-                    @endif
-
-                    @if ($workspace->ocr_text)
-                        <details class="group rounded-lg border border-slate-200 bg-slate-50 p-3">
-                            <summary class="flex cursor-pointer items-center justify-between text-xs font-semibold text-slate-600 group-open:text-slate-900">
-                                <span>Text read from the photo</span>
-                                <i class="bx bx-chevron-down text-base transition-transform group-open:rotate-180" aria-hidden="true"></i>
-                            </summary>
-                            <p class="mt-2 whitespace-pre-wrap break-words border-t border-slate-200 pt-2 font-mono text-[11px] leading-relaxed text-slate-600">{{ $workspace->ocr_text }}</p>
-                        </details>
-                    @endif
+                <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                    @include('partials.photo-ai-findings', ['ws' => $workspace, 'headingTag' => 'h2'])
                 </section>
             @endif
         </div>

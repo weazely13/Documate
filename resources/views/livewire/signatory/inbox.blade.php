@@ -4,19 +4,14 @@
     $focus = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#2A57B4]/30';
     $control = 'h-9 rounded-lg border-slate-300 bg-white py-0 text-sm text-slate-700 shadow-sm focus:border-[#2A57B4] focus:ring-[#2A57B4]/20 [@media(pointer:coarse)]:h-11';
     $filtering = $search !== '' || $docType !== '' || $result !== 'all' || $sort !== 'oldest';
-    $initials = fn (?string $name) => collect(preg_split('/\s+/', trim((string) $name)))->filter()->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('') ?: '?';
+    $initials = fn (?string $name) => \App\Support\Honorifics::initials($name);
 @endphp
 
 {{-- Signing inbox: only the work. What is waiting for a signature, and the decisions already made.
      Figures live on the Activity summary; roles and reports live on Home. --}}
 <div class="mx-auto max-w-5xl space-y-4 pb-24" wire:poll.15s="checkNew">
 
-    <div class="flex items-end justify-between gap-3">
-        <div class="min-w-0">
-            <h1 class="text-xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-2xl">Signing inbox</h1>
-            <p class="mt-0.5 text-sm text-slate-500">Documents waiting for a signature from a role you hold, and what you decided.</p>
-        </div>
-    </div>
+    <h1 class="sr-only">Signing inbox</h1>
 
     @if (session('signing_message'))
         <p role="status" class="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
@@ -24,7 +19,7 @@
         </p>
     @endif
 
-    @if (! auth()->user()->signature_path && auth()->user()->signature_enabled)
+    @if (! auth()->user()->signature_path)
         <div class="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p class="text-sm text-amber-900">You have not uploaded your e-signature yet, so you cannot sign.</p>
             <a href="{{ route('profile') }}" wire:navigate class="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-amber-600 px-4 text-sm font-medium text-white hover:bg-amber-700 {{ $focus }}">Add signature</a>
@@ -35,7 +30,7 @@
         {{-- Tabs and filters, one line --}}
         <div class="relative flex items-center gap-1.5 border-b border-slate-200 p-2 sm:gap-2 sm:p-3">
             <div class="inline-flex shrink-0 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Inbox">
-                @foreach (['waiting' => ['Waiting', $waitingTotal, 'bx-time-five'], 'history' => ['Decisions', $history->total(), 'bx-history']] as $key => [$text, $count, $icon])
+                @foreach (['waiting' => ['Pending', $waitingTotal, 'bx-time-five'], 'history' => ['Actions', $history->total(), 'bx-history']] as $key => [$text, $count, $icon])
                     <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $key }}')" wire:key="inbox-tab-{{ $key }}"
                             class="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-sm transition-colors sm:gap-1.5 sm:px-3 [@media(pointer:coarse)]:min-h-10 {{ $focus }} {{ $tab === $key ? 'bg-white font-medium text-[#24499A] shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                         {{ $text }}
@@ -52,20 +47,20 @@
                 @if ($docType)<span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#2A57B4] ring-2 ring-white" aria-hidden="true"></span>@endif
                 <span class="sr-only">Document type</span>
                 <select wire:model.live="docType" class="{{ $control }} absolute inset-0 h-full w-full cursor-pointer opacity-0">
-                    <option value="">All documents</option>
+                    <option value="">All</option>
                     @foreach ($docTypes as $key => $name)
                         <option value="{{ $key }}">{{ $name }}</option>
                     @endforeach
                 </select>
             </label>
-            <label class="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 sm:hidden [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11" title="{{ $tab === 'waiting' ? 'Order' : 'Result' }}">
+            <label class="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 sm:hidden [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11" title="{{ $tab === 'waiting' ? 'Sort' : 'Result' }}">
                 <i class="bx {{ $tab === 'waiting' ? 'bx-sort' : 'bx-filter-alt' }} text-lg" aria-hidden="true"></i>
                 @if (($tab === 'waiting' && $sort !== 'oldest') || ($tab === 'history' && $result !== 'all'))<span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#2A57B4] ring-2 ring-white" aria-hidden="true"></span>@endif
-                <span class="sr-only">{{ $tab === 'waiting' ? 'Order' : 'Result' }}</span>
+                <span class="sr-only">{{ $tab === 'waiting' ? 'Sort' : 'Result' }}</span>
                 @if ($tab === 'waiting')
                     <select wire:model.live="sort" class="{{ $control }} absolute inset-0 h-full w-full cursor-pointer opacity-0">
-                        <option value="oldest">Oldest first</option>
-                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest</option>
+                        <option value="newest">Latest</option>
                     </select>
                 @else
                     <select wire:model.live="result" class="{{ $control }} absolute inset-0 h-full w-full cursor-pointer opacity-0">
@@ -85,17 +80,17 @@
         <div class="hidden items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 sm:flex">
             <label class="flex items-center gap-2 text-xs text-slate-500">Document
                 <select wire:model.live="docType" class="{{ $control }} w-56 pl-3 pr-8">
-                    <option value="">All documents</option>
+                    <option value="">All</option>
                     @foreach ($docTypes as $key => $name)
                         <option value="{{ $key }}">{{ $name }}</option>
                     @endforeach
                 </select>
             </label>
             @if ($tab === 'waiting')
-                <label class="flex items-center gap-2 text-xs text-slate-500">Order
+                <label class="flex items-center gap-2 text-xs text-slate-500">Sort
                     <select wire:model.live="sort" class="{{ $control }} w-36 pl-3 pr-8">
-                        <option value="oldest">Oldest first</option>
-                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest</option>
+                        <option value="newest">Latest</option>
                     </select>
                 </label>
             @else
@@ -174,7 +169,7 @@
                             </p>
                         </div>
                         <span class="shrink-0 text-right">
-                            <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 {{ $ok ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-rose-50 text-rose-800 ring-rose-200' }}">{{ $ok ? 'Signed' : 'Rejected' }}</span>
+                            <span class="{{ \App\Support\StatusStyle::classes($ok ? 'emerald' : 'rose') }}">{{ $ok ? 'Signed' : 'Rejected' }}</span>
                             <span class="mt-0.5 block text-[11px] tabular-nums text-slate-500">{{ $a->acted_at?->format('M j, Y g:i A') }}</span>
                         </span>
                     </li>

@@ -21,7 +21,7 @@ class WorkflowException extends RuntimeException
     }
     public static function reviewerFieldRequired(string $label): self
     {
-        return new self("Please fill in: {$label}.");
+        return new self("Please fill out: {$label}.");
     }
     public static function signingRequestInvalid(): self
     {
@@ -126,7 +126,7 @@ class WorkflowException extends RuntimeException
     }
     public static function scopeMissing(string $scope): self
     {
-        $what = ['organization' => 'organization', 'program' => 'program', 'college' => 'college'][$scope] ?? $scope;
+        $what = ['organization' => 'organization', 'program' => 'program', 'college' => 'college', 'year_level' => 'year level'][$scope] ?? $scope;
 
         return new self("The student's account has no {$what}, so the right signatory can't be found. Ask them to update their profile.");
     }

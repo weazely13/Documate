@@ -78,7 +78,7 @@ class Register extends Component
                 $this->validate($this->step2Rules());
             }
 
-            // ✅ clear previous errors before moving step
+            // clear previous errors before moving step
             $this->resetErrorBag();
             $this->resetValidation();
 
@@ -86,7 +86,7 @@ class Register extends Component
 
         } catch (\Illuminate\Validation\ValidationException $e) {
 
-            // ✅ only trigger popup when validation fails
+            // only trigger popup when validation fails
             $this->dispatch('validation-error');
 
             throw $e;
@@ -221,7 +221,7 @@ class Register extends Component
 
         $this->ocrResult = $ocrData;
 
-        // 🔥 NORMALIZATION
+        // NORMALIZATION
         $normalize = function ($value) {
             return strtolower(trim(preg_replace('/[^a-z0-9]/i', '', $value)));
         };
@@ -291,7 +291,7 @@ class Register extends Component
             $firstMatch = $firstMatch || $fullMatch;
             $lastMatch  = $lastMatch || $fullMatch;
         }
-        // 🔥 MATCH CHECKS
+        // MATCH CHECKS
         $checks = [
             'Student Number' => $ocrStudent === $inputStudent,
             'First Name' => $firstMatch,
